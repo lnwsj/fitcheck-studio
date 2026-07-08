@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="UTF-8">
+<title>FitCheck Studio · แต่งตัวใส่ชุดทำงาน</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<script src="https://cdn.babylonjs.com/babylon.js"></script>
+<style>
+:root{
+  --pink:#ec4899; --purple:#a855f7; --cyan:#06b6d4;
+  --gold:#fbbf24; --green:#10b981; --red:#ef4444;
+  --bg:#0f0719; --panel:rgba(20,12,38,.85); --border:rgba(236,72,153,.35);
+  --ink:#1f2937; --paper:#f9fafb;
+}
+*{box-sizing:border-box;margin:0;padding:0;font-family:'Segoe UI','Noto Sans Thai',system-ui,sans-serif}
+html,body{height:100%;background:linear-gradient(135deg,#0f0719,#1f0a3a);color:#fff;overflow:hidden}
+#root{display:grid;grid-template-rows:auto 1fr;height:100vh}
+
+/* ── TopBar ── */
+header{
+  display:flex;justify-content:space-between;align-items:center;
+  padding:10px 20px;background:var(--panel);
+  border-bottom:1px solid var(--border);backdrop-filter:blur(10px);
+}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;font-size:18px}
+.brand-icon{font-size:22px}
+.brand-text{background:linear-gradient(135deg,#ec4899,#f59e0b);-webkit-background-clip:text;background-clip:text;color:transparent}
+.score-pill{display:flex;gap:14px;font-size:13px;font-weight:700}
+.score-pill .lbl{color:#aaa}
+.score-pill .val{color:var(--gold)}
+.controls{display:flex;gap:8px}
+button{
+  cursor:pointer;border:none;padding:8px 14px;border-radius:10px;
+  font-weight:600;font-size:13px;color:#fff;transition:all .15s;
+}
+.btn-pink{background:linear-gradient(135deg,var(--pink),#c026d3)}
+.btn-cyan{background:linear-gradient(135deg,var(--cyan),#0891b2)}
+.btn-ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
+button:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(236,72,153,.3)}
+button:active{transform:translateY(0)}
+button:disabled{opacity:.4;cursor:not-allowed}
+
+/* ── Main ── */
+main{display:grid;grid-template-columns:1fr 360px;gap:12px;padding:12px;overflow:hidden}
+
+/* ── Canvas ── */
+#gameWrap{
+  position:relative;border-radius:14px;overflow:hidden;
+  background:linear-gradient(135deg,#1a0f2e 0%,#3b1e5e 100%);
+  border:1px solid var(--border);
+}
+#renderCanvas{width:100%;height:100%;outline:none;display:block}
+.stage-overlay{
+  position:absolute;bottom:14px;left:14px;right:14px;
+  background:rgba(0,0,0,.6);padding:12px 16px;border-radius:12px;
+  backdrop-filter:blur(10px);font-size:13px;
+}
+.stage-overlay b{color:var(--gold)}
+
+/* ── Side panel ── */
+aside{
+  background:var(--panel);border-radius:14px;border:1px solid var(--border);
+  padding:16px;overflow-y:auto;backdrop-filter:blur(10px);
+}
+aside h2{font-size:14px;margin-bottom:10px;display:flex;align-items:center;gap:6px;
+  color:var(--gold);letter-spacing:.5px}
+aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
+
+.themes{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin-bottom:10px}
+.theme-btn{
+  background:rgba(255,255,255,.05);border:2px solid rgba(255,255,255,.1);
+  padding:10px 6px;border-radius:10px;text-align:center;cursor:pointer;
+  transition:all .15s;font-size:11px;color:#fff;font-weight:600;
+}
+.theme-btn:hover{border-color:var(--pink);background:rgba(236,72,153,.1)}
+.theme-btn.active{
+  border-color:var(--gold);background:linear-gradient(135deg,rgba(251,191,36,.2),rgba(236,72,153,.1));
+  box-shadow:0 0 16px rgba(251,191,36,.3);
+}
+.theme-btn .em{font-size:22px;display:block;margin-bottom:4px}
+
+.rubric{background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3);
+  border-radius:10px;padding:10px;font-size:11px;color:#ccc;margin-bottom:10px}
+.rubric b{color:var(--gold);display:block;margin-bottom:4px}
+
+.slots{display:flex;flex-direction:column;gap:6px;margin-bottom:10px}
+.slot{
+  background:rgba(0,0,0,.2);border:2px dashed rgba(255,255,255,.15);
+  border-radius:10px;padding:8px;display:flex;align-items:center;gap:8px;
+  min-height:48px;transition:border-color .15s;
+}
+.slot.active{border-color:var(--cyan);background:rgba(6,182,212,.08)}
+.slot.has-item{border-style:solid;border-color:var(--pink);background:rgba(236,72,153,.05)}
+.slot-icon{font-size:18px;width:30px;text-align:center}
+.slot-label{flex:1;font-size:11px;color:#aaa}
+.slot-item{font-size:11px;color:var(--gold);font-weight:700;flex:1}
+.slot-clear{
+  background:rgba(239,68,68,.2);border:1px solid rgba(239,68,68,.3);
+  color:var(--red);padding:2px 8px;border-radius:6px;
+  font-size:10px;cursor:pointer;
+}
+
+.wardrobe{
+  display:grid;grid-template-columns:repeat(4,1fr);gap:6px;
+  max-height:340px;overflow-y:auto;padding:3px;
+}
+.wardrobe::-webkit-scrollbar{width:6px}
+.wardrobe::-webkit-scrollbar-thumb{background:rgba(236,72,153,.3);border-radius:3px}
+.item-btn{
+  background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.08);
+  border-radius:8px;padding:6px;cursor:pointer;text-align:center;
+  transition:all .15s;font-size:10px;color:#fff;
+}
+.item-btn:hover{border-color:var(--pink);background:rgba(236,72,153,.15);transform:translateY(-2px)}
+.item-btn .em{font-size:24px;display:block;margin-bottom:3px}
+.item-btn .nm{font-size:9px;font-weight:600;line-height:1.2}
+.item-btn.equipped{border-color:var(--gold);background:rgba(251,191,36,.15)}
+
+/* Score panel */
+.score-panel{background:linear-gradient(135deg,rgba(236,72,153,.15),rgba(168,85,247,.15));
+  border:1px solid var(--border);border-radius:12px;padding:14px;margin-bottom:10px;}
+.score-total{font-size:32px;font-weight:800;color:var(--gold);text-align:center;margin-bottom:6px}
+.score-breakdown{font-size:11px;color:#ccc}
+.score-row{display:flex;justify-content:space-between;padding:3px 0;border-bottom:1px solid rgba(255,255,255,.05)}
+.score-row:last-child{border-bottom:none}
+.score-row .lbl{color:#aaa}
+.score-row .pts{font-weight:700;color:var(--green)}
+.score-row.missed .pts{color:var(--red)}
+
+.grade-badge{
+  text-align:center;margin-top:8px;padding:8px;
+  background:linear-gradient(135deg,rgba(251,191,36,.2),rgba(236,72,153,.2));
+  border-radius:10px;font-weight:800;font-size:18px;
+}
+
+/* Modal */
+.modal-bg{
+  position:absolute;inset:0;background:rgba(0,0,0,.7);
+  display:none;align-items:center;justify-content:center;
+  backdrop-filter:blur(8px);z-index:50;
+}
+.modal-bg.show{display:flex}
+.modal{
+  background:var(--bg);border:1px solid var(--border);border-radius:14px;
+  padding:24px;max-width:520px;width:90%;
+  box-shadow:0 20px 60px rgba(0,0,0,.5);
+}
+.modal h3{background:linear-gradient(135deg,#ec4899,#f59e0b);
+  -webkit-background-clip:text;background-clip:text;color:transparent;font-size:22px;margin-bottom:10px}
+.modal p{font-size:13px;line-height:1.6;color:#ccc;margin-bottom:10px}
+.modal-row{display:flex;gap:8px;margin-top:14px}
+
+@media (max-width:780px){
+  main{grid-template-columns:1fr;grid-template-rows:1fr auto;overflow-y:auto}
+  aside{max-height:50vh}
+  .wardrobe{grid-template-columns:repeat(3,1fr)}
+}
+</style>
+</head>
+<body>
+<div id="root">
+
+<header>
+  <div class="brand">
+    <span class="brand-icon">👗</span>
+    <span class="brand-text">FitCheck Studio</span>
+  </div>
+  <div class="score-pill">
+    <span><span class="lbl">Theme:</span> <span class="val" id="curThemeName">Casual Friday</span></span>
+    <span><span class="lbl">Best:</span> <span class="val" id="bestScore">0</span></span>
+  </div>
+  <div class="controls">
+    <button class="btn-ghost" id="btnHelp">❓ วิธีเล่น</button>
+    <button class="btn-cyan" id="btnRunway">🚶 Runway</button>
+    <button class="btn-pink" id="btnScore">📊 ให้คะแนน</button>
+  </div>
+</header>
+
+<main>
+  <div id="gameWrap">
+    <canvas id="renderCanvas"></canvas>
+    <div class="stage-overlay">
+      <b>Stage:</b> <span id="stageName">Dressing Room · Fitting Mirror</span>
+    </div>
+    <div class="modal-bg" id="modalHelp">
+      <div class="modal">
+        <span class="brand-icon" style="font-size:60px">👗</span>
+        <h3>FitCheck Studio</h3>
+        <p><b>🎯 Objective:</b> แต่งตัวให้ตรง theme + ใส่กระโปรงทรงสอบ (pencil skirt) ให้เข้ากับธีม</p>
+        <p><b>🖱️ วิธีเล่น:</b></p>
+        <p>1. <b>เลือก theme</b> (3 ธีม — Casual Friday, Board Meeting, Client Dinner)</p>
+        <p>2. <b>ลากแต่ง</b> จากตู้เสื้อผ้า (ด้านล่าง) ลงช่อง (head/top/bottom/shoes/accessory)</p>
+        <p>3. <b>กดปุ่ม "ให้คะแนน"</b> เพื่อดูคะแนน (0-100)</p>
+        <p>4. <b>กด "Runway"</b> ดูโชว์เดินแบบ</p>
+        <p style="color:var(--gold)">💡 <b>Tip:</b> กระโปรงทรงสอบ (pencil skirt) เหมาะกับ Board Meeting + Client Dinner</p>
+        <div class="modal-row">
+          <button class="btn-cyan" onclick="document.getElementById('modalHelp').classList.remove('show')">เข้าใจแล้ว เริ่มแต่ง!</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <aside>
+    <h2>👗 Themes</h2>
+    <div class="themes" id="themes"></div>
+
+    <h3>📋 Rubric</h3>
+    <div class="rubric" id="rubric"></div>
+
+    <h3>🎽 Outfit Slots</h3>
+    <div class="slots" id="slots"></div>
+
+    <h3>👚 Wardrobe</h3>
+    <div class="wardrobe" id="wardrobe"></div>
+
+    <h3>📊 Score</h3>
+    <div class="score-panel">
+      <div class="score-total" id="scoreTotal">—</div>
+      <div class="score-breakdown" id="scoreBreakdown">
+        <div style="text-align:center;color:#888;padding:8px">แต่งตัวให้ครบก่อนกด "ให้คะแนน"</div>
+      </div>
+      <div class="grade-badge" id="gradeBadge" style="display:none"></div>
+    </div>
+  </aside>
+</main>
+
+</div>
+
+<script>
+"use strict";
+const C = window.BABYLON;
+
+// ═══ THEMES ═══════════════════════════════════════════════════════════
+const THEMES = [
+  {
+    id: 'casual', name: 'Casual Friday', emoji: '👕',
+    desc: 'วันศุกร์แต่งตัวสบาย — ไม่เคร่งมาก แต่ยังดูดี',
+    required: {top: 1, bottom: 1, shoes: 1},
+    bonus: {accessory: 1},
+    preferred: {style_match: ['casual']},
+    avoidStyle: ['formal','heels','pencil','dress'],
+    perfectOutfit: ['casual','casual']
+  },
+  {
+    id: 'board', name: 'Board Meeting', emoji: '💼',
+    desc: 'ประชุมบอร์ด — formal สุดๆ กระโปรงทรงสอบ = perfect',
+    required: {top: 1, bottom: 1, shoes: 1, blazer: 1},
+    bonus: {accessory: 1},
+    preferred: {style_match: ['formal','pencil','heels']},
+    perfectOutfit: ['formal','formal','pencil','heels']
+  },
+  {
+    id: 'dinner', name: 'Client Dinner', emoji: '🍷',
+    desc: 'ดินเนอร์ลูกค้า — elegant & confident',
+    required: {top: 1, bottom: 1, shoes: 1},
+    bonus: {accessory: 1},
+    preferred: {style_match: ['dress','heels','pencil']},
+    perfectOutfit: ['dress','heels']
+  }
+];
+
+// ═══ WARDROBE ═══════════════════════════════════════════════════════════
+const WARDROBE = [
+  // Head / Hair
+  {id:'hair-bob', slot:'head', name:'ผมบ๊อบ', em:'💇‍♀️', color:[0.2,0.1,0.05], style:'casual'},
+  {id:'hair-long', slot:'head', name:'ผมยาว', em:'💇‍♀️', color:[0.1,0.05,0.02], style:'casual'},
+  {id:'hair-pony', slot:'head', name:'ผมหางม้า', em:'💁‍♀️', color:[0.4,0.15,0.1], style:'casual'},
+  {id:'hair-bun', slot:'head', name:'ผมรวบ', em:'👩‍🦰', color:[0.25,0.1,0.05], style:'formal'},
+  {id:'hat-fedora', slot:'head', name:'หมวก Fedora', em:'🎩', color:[0.15,0.1,0.05], style:'formal'},
+  // Tops (upper body)
+  {id:'top-tshirt', slot:'top', name:'เสื้อยืด', em:'👕', color:[0.95,0.95,0.95], style:'casual'},
+  {id:'top-blouse', slot:'top', name:'เสื้อเบลาส์', em:'👚', color:[0.85,0.9,0.95], style:'formal'},
+  {id:'top-shirt', slot:'top', name:'เสื้อเชิ้ต', em:'👔', color:[0.7,0.75,0.85], style:'formal'},
+  {id:'top-blazer', slot:'blazer', name:'เบลเซอร์', em:'🧥', color:[0.15,0.15,0.18], style:'formal'},
+  {id:'top-blazer-navy', slot:'blazer', name:'เบลเซอร์ navy', em:'🧥', color:[0.05,0.1,0.25], style:'formal'},
+  {id:'top-sweater', slot:'top', name:'เสื้อสเวตเตอร์', em:'👕', color:[0.85,0.45,0.3], style:'casual'},
+  {id:'top-tank', slot:'top', name:'เสื้อแขนกุด', em:'👕', color:[0.95,0.6,0.7], style:'casual'},
+  {id:'top-dress', slot:'top', name:'ชุดเดรส', em:'👗', color:[0.5,0.05,0.3], style:'dress'},
+  {id:'top-dress-red', slot:'top', name:'เดรสแดง', em:'👗', color:[0.85,0.1,0.15], style:'dress'},
+  // Bottoms
+  {id:'bottom-jeans', slot:'bottom', name:'ยีนส์', em:'👖', color:[0.2,0.3,0.55], style:'casual'},
+  {id:'bottom-pencil-black', slot:'bottom', name:'กระโปรงทรงสอบดำ', em:'👗', color:[0.1,0.1,0.12], style:'pencil'},
+  {id:'bottom-pencil-gray', slot:'bottom', name:'กระโปรงทรงสอบเทา', em:'👗', color:[0.45,0.45,0.5], style:'pencil'},
+  {id:'bottom-pencil-navy', slot:'bottom', name:'กระโปรงทรงสอบ navy', em:'👗', color:[0.05,0.1,0.25], style:'pencil'},
+  {id:'bottom-pencil-plaid', slot:'bottom', name:'กระโปรงทรงสอบลาย', em:'👗', color:[0.3,0.2,0.15], style:'pencil'},
+  {id:'bottom-skirt-A', slot:'bottom', name:'กระโปรงทรง A', em:'👗', color:[0.3,0.1,0.3], style:'casual'},
+  {id:'bottom-trousers', slot:'bottom', name:'กางเกงสแล็ค', em:'👖', color:[0.15,0.15,0.18], style:'formal'},
+  // Shoes
+  {id:'shoes-heels', slot:'shoes', name:'รองเท้าส้นสูง', em:'👠', color:[0.15,0.05,0.05], style:'heels'},
+  {id:'shoes-heels-nude', slot:'shoes', name:'รองเท้าส้นสูง nude', em:'👠', color:[0.85,0.7,0.6], style:'heels'},
+  {id:'shoes-flats', slot:'shoes', name:'รองเท้าแฟลต', em:'🥿', color:[0.85,0.7,0.6], style:'casual'},
+  {id:'shoes-sneakers', slot:'shoes', name:'รองเท้าผ้าใบ', em:'👟', color:[0.95,0.95,0.95], style:'casual'},
+  {id:'shoes-loafers', slot:'shoes', name:'รองเท้าหนัง', em:'👞', color:[0.25,0.15,0.1], style:'formal'},
+  // Accessories
+  {id:'acc-watch', slot:'accessory', name:'นาฬิกา', em:'⌚', color:[0.4,0.4,0.45], style:'formal'},
+  {id:'acc-necklace', slot:'accessory', name:'สร้อยคอ', em:'📿', color:[0.85,0.75,0.4], style:'dress'},
+  {id:'acc-bag', slot:'accessory', name:'กระเป๋า', em:'👜', color:[0.25,0.15,0.1], style:'formal'},
+  {id:'acc-earrings', slot:'accessory', name:'ต่างหู', em:'💎', color:[0.95,0.85,0.5], style:'dress'},
+  {id:'acc-scarf', slot:'accessory', name:'ผ้าพันคอ', em:'🧣', color:[0.85,0.3,0.3], style:'casual'},
+];
+
+// ═══ OUTFIT STATE ════════════════════════════════════════════════════════
+const STATE = {
+  theme: THEMES[0].id,
+  equipped: {
+    head: null, top: null, blazer: null,
+    bottom: null, shoes: null, accessory: null
+  },
+  bestScore: 0,
+  score: null,
+  walking: false
+};
+
+// ═══ BABYLON SCENE ═══════════════════════════════════════════════════
+const canvas = document.getElementById('renderCanvas');
+const engine = new C.Engine(canvas, true, {preserveDrawingBuffer: true, stencil: true});
+const scene = new C.Scene(engine);
+scene.clearColor = new C.Color4(0.95, 0.92, 0.96, 1);  // light pink
+scene.fogEnabled = false;  // Disable fog (default is enabled)
+
+// Environment for PBR shine (no HDR download needed)
+scene.environmentTexture = C.CubeTexture.CreateFromPrefilteredData(
+  "https://cdn.babylonjs.com/environments/environmentSpecular.env", scene);
+scene.environmentIntensity = 0.8;
+
+// ArcRotateCamera (isometric, restricted) - look from front-slight-above
+const camera = new C.ArcRotateCamera('cam', -Math.PI/2, Math.PI/2.6, 3.5,
+  new C.Vector3(0, 1.0, 0), scene);
+camera.attachControl(canvas, true);
+camera.minZ = 0.1;
+camera.lowerRadiusLimit = 2.0; camera.upperRadiusLimit = 9;
+camera.lowerBetaLimit = 0.4; camera.upperBetaLimit = Math.PI/2.05;
+camera.wheelPrecision = 20;
+camera.inertia = 0.7;
+camera.fov = 0.9;
+
+// Lights
+const hemi = new C.HemisphericLight('hemi', new C.Vector3(0, 1, 0), scene);
+hemi.intensity = 0.95;
+hemi.groundColor = new C.Color3(0.95, 0.93, 0.98);
+hemi.diffuse = new C.Color3(1, 0.95, 0.95);
+
+const sun = new C.DirectionalLight('sun', new C.Vector3(-0.5, -1, 0.4), scene);
+sun.intensity = 1.4;
+sun.diffuse = new C.Color3(1, 0.97, 0.95);
+
+const fill = new C.PointLight('fill', new C.Vector3(0, 2, 3), scene);
+fill.intensity = 0.6;
+fill.diffuse = new C.Color3(1, 0.85, 0.9);
+
+// Fitting room floor + carpet
+const floor = C.MeshBuilder.CreateGround('floor', {width:8, height:8}, scene);
+floor.position.y = 0;
+const floorMat = new C.PBRMaterial('floorMat', scene);
+floorMat.albedoColor = new C.Color3(0.85, 0.82, 0.8);
+floorMat.metallic = 0; floorMat.roughness = 0.7;
+floor.material = floorMat;
+floor.receiveShadows = true;
+
+// Mirror backdrop (positioned behind mannequin from camera view)
+const backdrop = C.MeshBuilder.CreatePlane('backdrop', {width:5, height:3.5}, scene);
+backdrop.position = new C.Vector3(0, 1.75, 1.5);
+const backdropMat = new C.PBRMaterial('backMat', scene);
+backdropMat.albedoColor = new C.Color3(0.92, 0.94, 0.97);
+backdropMat.metallic = 0.1;
+backdropMat.roughness = 0.15;
+backdrop.material = backdropMat;
+
+// Runway carpet (visible during runway mode)
+const runway = C.MeshBuilder.CreateGround('runway', {width:2, height:8}, scene);
+runway.position = new C.Vector3(0, 0.02, 3);
+runway.isVisible = false;
+const runwayMat = new C.PBRMaterial('runwayMat', scene);
+runwayMat.albedoColor = new C.Color3(0.85, 0.1, 0.4);
+runwayMat.metallic = 0; runwayMat.roughness = 0.6;
+runway.material = runwayMat;
+
+// ═══ MANNEQUIN (Sim body) ══════════════════════════════════════════════════
+const mannequinRoot = new C.TransformNode('mannequin', scene);
+
+// Body capsule (skin tone body, will be styled)
+const body = C.MeshBuilder.CreateCapsule('body', {height:1.1, radius:0.28}, scene);
+body.position = new C.Vector3(0, 0.95, 0);
+body.parent = mannequinRoot;
+const bodyMat = new C.PBRMaterial('bodyMat', scene);
+bodyMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
+bodyMat.metallic = 0; bodyMat.roughness = 0.6;
+body.material = bodyMat;
+
+// Head
+const head = C.MeshBuilder.CreateSphere('head', {diameter:0.5}, scene);
+head.position = new C.Vector3(0, 1.65, 0);
+head.parent = mannequinRoot;
+const headMat = new C.PBRMaterial('headMat', scene);
+headMat.albedoColor = new C.Color3(0.96, 0.85, 0.78);
+headMat.roughness = 1.0;
+headMat.metallic = 0;
+headMat.environmentIntensity = 0.3;
+head.material = headMat;
+
+// Eyes
+const eyeL = C.MeshBuilder.CreateSphere('eyeL', {diameter:0.05}, scene);
+eyeL.position = new C.Vector3(-0.09, 1.68, -0.22);
+eyeL.parent = mannequinRoot;
+const eyeR = C.MeshBuilder.CreateSphere('eyeR', {diameter:0.05}, scene);
+eyeR.position = new C.Vector3(0.09, 1.68, -0.22);
+eyeR.parent = mannequinRoot;
+const eyeMat = new C.PBRMaterial('eyeMat', scene);
+eyeMat.albedoColor = new C.Color3(0.1, 0.1, 0.15);
+eyeMat.metallic = 0.5; eyeMat.roughness = 0.2;
+eyeL.material = eyeMat;
+eyeR.material = eyeMat;
+
+// Smile (small curved shape)
+const smile = C.MeshBuilder.CreateBox('smile', {width:0.05, height:0.012}, scene);
+smile.position = new C.Vector3(0, 1.59, -0.245);
+smile.parent = mannequinRoot;
+const smileMat = new C.PBRMaterial('smileMat', scene);
+smileMat.albedoColor = new C.Color3(0.7, 0.2, 0.3);
+smile.material = smileMat;
+
+// Hair (default mesh, will be styled) - sits on top of head only
+const hair = C.MeshBuilder.CreateSphere('hair', {diameter:0.52, segments:12}, scene);
+hair.position = new C.Vector3(0, 1.88, -0.02);
+hair.scaling = new C.Vector3(1.1, 0.5, 1.1);
+hair.parent = mannequinRoot;
+const hairMat = new C.PBRMaterial('hairMat', scene);
+hairMat.albedoColor = new C.Color3(0.2, 0.1, 0.05);
+hairMat.roughness = 0.5;
+hair.material = hairMat;
+
+// Legs
+const legL = C.MeshBuilder.CreateCylinder('legL', {height:0.7, diameter:0.18}, scene);
+legL.position = new C.Vector3(-0.13, 0.35, 0);
+legL.parent = mannequinRoot;
+const legR = C.MeshBuilder.CreateCylinder('legR', {height:0.7, diameter:0.18}, scene);
+legR.position = new C.Vector3(0.13, 0.35, 0);
+legR.parent = mannequinRoot;
+const legsMat = new C.PBRMaterial('legsMat', scene);
+legsMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
+legsMat.roughness = 0.6;
+legL.material = legsMat;
+legR.material = legsMat;
+
+// Shoes
+const shoeL = C.MeshBuilder.CreateBox('shoeL', {width:0.18, height:0.1, depth:0.3}, scene);
+shoeL.position = new C.Vector3(-0.13, 0.07, 0.06);
+shoeL.parent = mannequinRoot;
+const shoeR = C.MeshBuilder.CreateBox('shoeR', {width:0.18, height:0.1, depth:0.3}, scene);
+shoeR.position = new C.Vector3(0.13, 0.07, 0.06);
+shoeR.parent = mannequinRoot;
+const shoesMat = new C.PBRMaterial('shoesMat', scene);
+shoesMat.albedoColor = new C.Color3(0.85, 0.75, 0.6);
+shoesMat.roughness = 0.5;
+shoeL.material = shoesMat;
+shoeR.material = shoesMat;
+
+// Accessories (small meshes that appear when equipped)
+const watchMesh = C.MeshBuilder.CreateBox('watch', {width:0.12, height:0.06, depth:0.08}, scene);
+watchMesh.position = new C.Vector3(-0.32, 1.05, 0);
+watchMesh.parent = mannequinRoot;
+watchMesh.setEnabled(false);
+const watchMat = new C.PBRMaterial('watchMat', scene);
+watchMat.albedoColor = new C.Color3(0.5, 0.5, 0.55);
+watchMat.metallic = 0.7; watchMat.roughness = 0.2;
+watchMesh.material = watchMat;
+
+const bagMesh = C.MeshBuilder.CreateBox('bag', {width:0.4, height:0.3, depth:0.15}, scene);
+bagMesh.position = new C.Vector3(0.45, 0.75, 0.15);
+bagMesh.parent = mannequinRoot;
+bagMesh.setEnabled(false);
+const bagMat = new C.PBRMaterial('bagMat', scene);
+bagMat.albedoColor = new C.Color3(0.45, 0.2, 0.15);
+bagMat.metallic = 0.1; bagMat.roughness = 0.7;
+bagMesh.material = bagMat;
+
+const necklaceMesh = C.MeshBuilder.CreateCylinder('necklace', {height:0.02, diameter:0.36, tessellation:24}, scene);
+necklaceMesh.position = new C.Vector3(0, 1.5, 0);
+necklaceMesh.parent = mannequinRoot;
+necklaceMesh.setEnabled(false);
+const necklaceMat = new C.PBRMaterial('necklaceMat', scene);
+necklaceMat.albedoColor = new C.Color3(0.85, 0.75, 0.4);
+necklaceMat.metallic = 0.9; necklaceMat.roughness = 0.15;
+necklaceMesh.material = necklaceMat;
+
+const earringsMesh = C.MeshBuilder.CreateSphere('earrings', {diameter:0.05}, scene);
+earringsMesh.position = new C.Vector3(0, 0);
+earringsMesh.parent = mannequinRoot;
+earringsMesh.setEnabled(false);
+const earringsMat = new C.PBRMaterial('earringsMat', scene);
+earringsMat.albedoColor = new C.Color3(0.95, 0.85, 0.5);
+earringsMat.metallic = 0.9; earringsMat.roughness = 0.15;
+earringsMesh.material = earringsMat;
+
+const scarfMesh = C.MeshBuilder.CreateBox('scarf', {width:0.5, height:0.1, depth:0.1}, scene);
+scarfMesh.position = new C.Vector3(0, 1.45, 0);
+scarfMesh.parent = mannequinRoot;
+scarfMesh.setEnabled(false);
+const scarfMat = new C.PBRMaterial('scarfMat', scene);
+scarfMat.albedoColor = new C.Color3(0.85, 0.3, 0.3);
+scarfMat.roughness = 0.6;
+scarfMesh.material = scarfMat;
+
+// ═══ EQUIP LOGIC ════════════════════════════════════════════════════
+function getItem(id){ return WARDROBE.find(w => w.id === id); }
+
+function applyColor(mat, color){
+  mat.albedoColor = new C.Color3(color[0], color[1], color[2]);
+}
+
+function applyItem(item){
+  // Update materials based on slot
+  switch(item.slot){
+    case 'head':
+      hair.setEnabled(true);
+      applyColor(hairMat, item.color);
+      // Override face (e.g. hat covers)
+      if (item.id === 'hat-fedora'){
+        hair.setEnabled(false);
+        headMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);  // skin shows under
+      }
+      break;
+    case 'top':
+    case 'blazer':
+      bodyMat.albedoColor = new C.Color3(item.color[0], item.color[1], item.color[2]);
+      body.scaling = new C.Vector3(1, 0.9, 1);  // tighter fit
+      break;
+    case 'bottom':
+      // Use legs to represent bottom color (skirt/pants)
+      legsMat.albedoColor = new C.Color3(item.color[0], item.color[1], item.color[2]);
+      // Skirt effect: scale legs wider
+      const isSkirt = item.style === 'pencil' || item.style === 'casual';
+      legL.scaling = new C.Vector3(isSkirt ? 1.5 : 0.9, 1, 1);
+      legR.scaling = new C.Vector3(isSkirt ? 1.5 : 0.9, 1, 1);
+      // For trousers, narrow legs
+      if (item.style === 'formal'){
+        legL.scaling = new C.Vector3(0.9, 1, 1);
+        legR.scaling = new C.Vector3(0.9, 1, 1);
+      }
+      break;
+    case 'shoes':
+      applyColor(shoesMat, item.color);
+      // Heels = lower position
+      if (item.style === 'heels'){
+        shoeL.position.y = 0.02;
+        shoeR.position.y = 0.02;
+        shoeL.scaling = new C.Vector3(1, 1.3, 1);
+        shoeR.scaling = new C.Vector3(1, 1.3, 1);
+      } else {
+        shoeL.position.y = 0.07;
+        shoeR.position.y = 0.07;
+        shoeL.scaling = new C.Vector3(1, 1, 1);
+        shoeR.scaling = new C.Vector3(1, 1, 1);
+      }
+      break;
+    case 'accessory':
+      watchMesh.setEnabled(item.id === 'acc-watch');
+      bagMesh.setEnabled(item.id === 'acc-bag');
+      necklaceMesh.setEnabled(item.id === 'acc-necklace');
+      earringsMesh.setEnabled(item.id === 'acc-earrings');
+      scarfMesh.setEnabled(item.id === 'acc-scarf');
+      if (item.id === 'acc-necklace'){
+        applyColor(necklaceMat, item.color);
+      }
+      if (item.id === 'acc-earrings'){
+        applyColor(earringsMat, item.color);
+      }
+      if (item.id === 'acc-bag'){
+        applyColor(bagMat, item.color);
+      }
+      if (item.id === 'acc-scarf'){
+        applyColor(scarfMat, item.color);
+      }
+      break;
+  }
+}
+
+function unequipItem(slot){
+  switch(slot){
+    case 'head':
+      hair.setEnabled(true);
+      headMat.albedoColor = new C.Color3(0.96, 0.85, 0.78);
+      break;
+    case 'top':
+    case 'blazer':
+      bodyMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
+      body.scaling = new C.Vector3(1, 1, 1);
+      break;
+    case 'bottom':
+      legsMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
+      legL.scaling = new C.Vector3(1, 1, 1);
+      legR.scaling = new C.Vector3(1, 1, 1);
+      break;
+    case 'shoes':
+      shoesMat.albedoColor = new C.Color3(0.85, 0.75, 0.6);
+      shoeL.position.y = 0.07;
+      shoeR.position.y = 0.07;
+      shoeL.scaling = new C.Vector3(1, 1, 1);
+      shoeR.scaling = new C.Vector3(1, 1, 1);
+      break;
+    case 'accessory':
+      watchMesh.setEnabled(false);
+      bagMesh.setEnabled(false);
+      necklaceMesh.setEnabled(false);
+      earringsMesh.setEnabled(false);
+      scarfMesh.setEnabled(false);
+      break;
+  }
+}
+
+// ═══ EQUIP/UNEQUIP HANDLERS ════════════════════════════════════════════
+window.equipItem = function(itemId){
+  const item = getItem(itemId);
+  if (!item) return;
+  // Unequip existing item in same slot
+  if (STATE.equipped[item.slot]){
+    unequipItem(item.slot);
+  }
+  STATE.equipped[item.slot] = itemId;
+  applyItem(item);
+  renderAll();
+};
+
+window.unequipSlot = function(slot){
+  if (STATE.equipped[slot]){
+    unequipItem(slot);
+    STATE.equipped[slot] = null;
+    renderAll();
+  }
+};
+
+window.selectTheme = function(themeId){
+  STATE.theme = themeId;
+  STATE.score = null;
+  renderAll();
+};
+
+// ═══ SCORING ════════════════════════════════════════════════════
+window.calculateScore = function(){
+  const theme = THEMES.find(t => t.id === STATE.theme);
+  if (!theme) return null;
+  const equipped = STATE.equipped;
+  const breakdown = [];
+  let total = 0;
+  let max = 0;
+
+  for (const [slot, count] of Object.entries(theme.required)){
+    max += 30;
+    const filled = (equipped[slot]);
+    if (filled){
+      total += 30;
+      const item = getItem(filled);
+      breakdown.push({lbl: `${slot} (${item.name})`, pts: 30, ok: true});
+    } else {
+      breakdown.push({lbl: `${slot} (ว่าง)`, pts: 0, ok: false, missed: 30});
+    }
+  }
+
+  // Bonus for accessories
+  if (theme.bonus.accessory && equipped.accessory){
+    const item = getItem(equipped.accessory);
+    total += 10;
+    max += 10;
+    breakdown.push({lbl: `🎁 accessory (${item.name})`, pts: 10, ok: true});
+  } else if (theme.bonus.accessory){
+    max += 10;
+  }
+
+  // Style match bonus
+  const equippedStyles = Object.values(equipped).filter(Boolean).map(id => getItem(id)?.style).filter(Boolean);
+  if (theme.preferred.style_match){
+    const matches = equippedStyles.filter(s => theme.preferred.style_match.includes(s)).length;
+    const styleBonus = Math.min(matches * 5, 20);
+    total += styleBonus;
+    max += 20;
+    if (styleBonus > 0){
+      breakdown.push({lbl: `✨ style match (${matches} ชิ้น)`, pts: styleBonus, ok: true});
+    }
+  }
+
+  // Penalty for avoidStyle
+  let penalty = 0;
+  if (theme.avoidStyle){
+    for (const id of Object.values(equipped).filter(Boolean)){
+      const item = getItem(id);
+      if (item && theme.avoidStyle.includes(item.style)){
+        penalty += 10;
+      }
+    }
+  }
+  if (penalty > 0){
+    total -= penalty;
+    breakdown.push({lbl: `⚠️ สไตล์ผิดธีม`, pts: -penalty, ok: false, missed: 0});
+  }
+
+  // Perfect outfit bonus
+  const perfectCheck = theme.perfectOutfit.every(style => equippedStyles.includes(style));
+  if (perfectCheck && theme.perfectOutfit.length > 0){
+    total += 30;
+    max += 30;
+    breakdown.push({lbl: `💎 Perfect Outfit Bonus`, pts: 30, ok: true});
+  }
+
+  return {
+    total: Math.max(0, Math.min(100, Math.round((total / max) * 100))),
+    breakdown,
+    theme: theme.name,
+    perfectBonus: perfectCheck
+  };
+};
+
+window.scoreOutfit = function(){
+  const result = calculateScore();
+  if (!result) return;
+  STATE.score = result;
+  if (result.total > STATE.bestScore){
+    STATE.bestScore = result.total;
+    document.getElementById('bestScore').textContent = STATE.bestScore;
+  }
+  renderScore();
+};
+
+function gradeFromScore(s){
+  if (s >= 90) return {grade: 'S', desc: 'สุดยอด — แต่งตัวเก่งมาก! ✨'};
+  if (s >= 80) return {grade: 'A', desc: 'ดีเยี่ยม — เข้ากับธีมสุดๆ 👏'};
+  if (s >= 70) return {grade: 'B', desc: 'ดี — ใช้ได้ 💯'};
+  if (s >= 60) return {grade: 'C', desc: 'พอใช้ — ปรับนิดหน่อย'};
+  if (s >= 50) return {grade: 'D', desc: 'พอได้ — ลองอีกครั้ง'};
+  return {grade: 'F', desc: 'เปลี่ยนชุดใหม่เถอะ 😅'};
+}
+
+// ═══ RUNWAY WALK ════════════════════════════════════════════════════
+window.startRunway = function(){
+  if (STATE.walking) return;
+  const equippedCount = Object.values(STATE.equipped).filter(Boolean).length;
+  if (equippedCount < 3){
+    if (!confirm('ยังแต่งไม่เสร็จ — จะเดิน Runway เลยไหม?')) return;
+  }
+  STATE.walking = true;
+  runway.isVisible = true;
+  camera.setTarget(new C.Vector3(0, 1.0, 2));
+  document.getElementById('stageName').textContent = '🌟 Runway — เดินแบบสด ✨';
+  // Walk animation
+  mannequinRoot.position.z = -3;
+  let t = 0;
+  const walk = () => {
+    if (!STATE.walking) return;
+    t += 0.016;
+    mannequinRoot.position.z += 0.025;
+    // Body sway
+    body.position.x = Math.sin(t * 8) * 0.04;
+    legL.position.x = -0.13 + Math.sin(t * 8) * 0.05;
+    legR.position.x = 0.13 - Math.sin(t * 8) * 0.05;
+    body.rotation.z = Math.sin(t * 8) * 0.05;
+    // Camera follow
+    camera.alpha = -Math.PI/2 + Math.sin(t * 0.3) * 0.15;
+    if (mannequinRoot.position.z > 4){
+      mannequinRoot.position.z = -3;
+    }
+    requestAnimationFrame(walk);
+  };
+  walk();
+  setTimeout(() => {
+    STATE.walking = false;
+    runway.isVisible = false;
+    camera.setTarget(new C.Vector3(0, 1, 0));
+    document.getElementById('stageName').textContent = 'Dressing Room · Fitting Mirror';
+    mannequinRoot.position.set(0, 0, 0);
+    body.position.x = 0; body.rotation.z = 0;
+    legL.position.x = -0.13; legR.position.x = 0.13;
+  }, 12000);
+};
+
+// ═══ RENDER UI ════════════════════════════════════════════════════
+function renderThemes(){
+  const html = THEMES.map(t =>
+    `<div class="theme-btn ${t.id === STATE.theme ? 'active' : ''}" onclick="selectTheme('${t.id}')">
+      <span class="em">${t.emoji}</span>${t.name}
+    </div>`
+  ).join('');
+  document.getElementById('themes').innerHTML = html;
+}
+
+function renderRubric(){
+  const theme = THEMES.find(t => t.id === STATE.theme);
+  const required = Object.entries(theme.required).map(([slot, count]) =>
+    `<div>• <b style="color:var(--gold)">${slot}</b> ×${count}</div>`
+  ).join('');
+  const bonus = theme.bonus.accessory ? '<div>• 🎁 accessory <span style="color:var(--green)">(+10)</span></div>' : '';
+  document.getElementById('rubric').innerHTML =
+    `<b style="color:var(--gold)">📋 ${theme.emoji} ${theme.name}</b>
+     <div>${theme.desc}</div>
+     <div style="margin-top:6px"><b>Required:</b></div>
+     ${required}
+     ${bonus}
+     <div style="margin-top:6px"><b>Bonus:</b></div>
+     <div>• style match +5 ต่อชิ้น</div>
+     <div>• 💎 perfect outfit +30</div>`;
+}
+
+function renderSlots(){
+  const slotsHtml = [
+    {id:'head', label:'ผม/หมวก', icon:'💇‍♀️'},
+    {id:'top', label:'เสื้อ', icon:'👕'},
+    {id:'blazer', label:'เบลเซอร์', icon:'🧥'},
+    {id:'bottom', label:'กระโปรง/กางเกง', icon:'👖'},
+    {id:'shoes', label:'รองเท้า', icon:'👠'},
+    {id:'accessory', label:'เครื่องประดับ', icon:'💍'},
+  ].map(s => {
+    const item = STATE.equipped[s.id] ? getItem(STATE.equipped[s.id]) : null;
+    const hasItem = !!item;
+    return `<div class="slot ${hasItem ? 'has-item' : ''}">
+      <span class="slot-icon">${s.icon}</span>
+      ${hasItem ?
+        `<span class="slot-item">${item.name}</span><button class="slot-clear" onclick="unequipSlot('${s.id}')">✕</button>` :
+        `<span class="slot-label">${s.label}</span>`
+      }
+    </div>`;
+  }).join('');
+  document.getElementById('slots').innerHTML = slotsHtml;
+}
+
+function renderWardrobe(){
+  // Filter by items already shown (no dupes)
+  const html = WARDROBE.map(w => {
+    const equipped = Object.values(STATE.equipped).includes(w.id);
+    return `<div class="item-btn ${equipped ? 'equipped' : ''}" onclick="equipItem('${w.id}')">
+      <span class="em">${w.em}</span>
+      <span class="nm">${w.name}</span>
+    </div>`;
+  }).join('');
+  document.getElementById('wardrobe').innerHTML = html;
+}
+
+function renderScore(){
+  const s = STATE.score;
+  const el = document.getElementById('scoreTotal');
+  const bd = document.getElementById('scoreBreakdown');
+  const gb = document.getElementById('gradeBadge');
+  if (!s){
+    el.textContent = '—';
+    bd.innerHTML = '<div style="text-align:center;color:#888;padding:8px">แต่งตัวให้ครบก่อนกด "ให้คะแนน"</div>';
+    gb.style.display = 'none';
+    return;
+  }
+  el.textContent = s.total;
+  el.style.color = s.total >= 80 ? 'var(--green)' : s.total >= 60 ? 'var(--gold)' : 'var(--red)';
+  bd.innerHTML = s.breakdown.map(b =>
+    `<div class="score-row ${b.missed ? 'missed' : ''}">
+      <span class="lbl">${b.lbl}</span>
+      <span class="pts">${b.pts > 0 ? '+' : ''}${b.pts}</span>
+    </div>`).join('');
+  const g = gradeFromScore(s.total);
+  gb.style.display = 'block';
+  gb.innerHTML = `เกรด <span style="color:var(--gold);font-size:28px">${g.grade}</span><div style="font-size:11px;color:#aaa;margin-top:2px">${g.desc}</div>`;
+  document.getElementById('curThemeName').textContent =
+    THEMES.find(t => t.id === STATE.theme).name;
+}
+
+function renderAll(){
+  renderThemes();
+  renderRubric();
+  renderSlots();
+  renderWardrobe();
+  renderScore();
+}
+
+// ═══ INIT ════════════════════════════════════════════════════
+window.addEventListener('resize', () => engine.resize());
+engine.runRenderLoop(() => scene.render());
+
+// Initial focus: equip a basic outfit
+STATE.equipped = {
+  head: 'hair-bob',
+  top: 'top-blouse',
+  blazer: null,
+  bottom: 'bottom-jeans',
+  shoes: 'shoes-flats',
+  accessory: null
+};
+// Apply the initial items
+WARDROBE.filter(w => Object.values(STATE.equipped).includes(w.id))
+  .forEach(item => applyItem(item));
+
+renderAll();
+document.getElementById('bestScore').textContent = STATE.bestScore;
+
+// Hook buttons
+document.getElementById('btnHelp').addEventListener('click', () =>
+  document.getElementById('modalHelp').classList.add('show'));
+document.querySelector('#modalHelp .btn-cyan').addEventListener('click', () =>
+  document.getElementById('modalHelp').classList.remove('show'));
+document.getElementById('btnScore').addEventListener('click', () => scoreOutfit());
+document.getElementById('btnRunway').addEventListener('click', () => startRunway());
+
+</script>
+</body>
+</html>

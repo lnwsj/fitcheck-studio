@@ -321,7 +321,7 @@ scene.fogEnabled = false;  // Disable fog (default is enabled)
 // Environment for PBR shine (no HDR download needed)
 scene.environmentTexture = C.CubeTexture.CreateFromPrefilteredData(
   "https://cdn.babylonjs.com/environments/environmentSpecular.env", scene);
-scene.environmentIntensity = 0.8;
+scene.environmentIntensity = 0.3;
 
 // ArcRotateCamera (isometric, restricted) - look from front-slight-above
 const camera = new C.ArcRotateCamera('cam', -Math.PI/2, Math.PI/2.6, 3.5,
@@ -384,7 +384,8 @@ body.position = new C.Vector3(0, 0.95, 0);
 body.parent = mannequinRoot;
 const bodyMat = new C.PBRMaterial('bodyMat', scene);
 bodyMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
-bodyMat.metallic = 0; bodyMat.roughness = 0.6;
+bodyMat.metallic = 0; bodyMat.roughness = 0.9;
+bodyMat.environmentIntensity = 0.4;
 body.material = bodyMat;
 
 // Head
@@ -441,6 +442,64 @@ legsMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
 legsMat.roughness = 0.6;
 legL.material = legsMat;
 legR.material = legsMat;
+
+// Skirt (truncated cone, hidden by default) — used when pencil/A-line skirt equipped
+const skirt = C.MeshBuilder.CreateCylinder('skirt', {
+  height: 0.5, diameterTop: 0.4, diameterBottom: 0.62, tessellation: 24
+}, scene);
+skirt.position = new C.Vector3(0, 0.55, 0);
+skirt.parent = mannequinRoot;
+skirt.setEnabled(false);
+const skirtMat = new C.PBRMaterial('skirtMat', scene);
+skirtMat.albedoColor = new C.Color3(0.1, 0.1, 0.12);
+skirtMat.roughness = 0.6;
+skirt.material = skirtMat;
+
+// Blazer (outer jacket layer, hidden by default) — used when blazer equipped
+const blazerMesh = C.MeshBuilder.CreateCapsule('blazer', {height:1.0, radius:0.33}, scene);
+blazerMesh.position = new C.Vector3(0, 0.95, 0);
+blazerMesh.parent = mannequinRoot;
+blazerMesh.setEnabled(false);
+const blazerMat = new C.PBRMaterial('blazerMat', scene);
+blazerMat.albedoColor = new C.Color3(0.15, 0.15, 0.18);
+blazerMat.roughness = 0.7;
+blazerMesh.material = blazerMat;
+
+// Long hair mesh (hidden by default) — shows when hair-long equipped
+// Wider cylinder that wraps around the head and extends below shoulders
+const longHair = C.MeshBuilder.CreateCylinder('longHair', {
+  height: 1.2, diameterTop: 0.58, diameterBottom: 0.75, tessellation: 16
+}, scene);
+longHair.position = new C.Vector3(0, 1.15, -0.02);
+longHair.parent = mannequinRoot;
+longHair.setEnabled(false);
+const longHairMat = new C.PBRMaterial('longHairMat', scene);
+longHairMat.albedoColor = new C.Color3(0.1, 0.05, 0.02);
+longHairMat.roughness = 0.5;
+longHair.material = longHairMat;
+
+// Ponytail (hidden by default)
+const ponytail = C.MeshBuilder.CreateCylinder('ponytail', {
+  height: 0.45, diameterTop: 0.12, diameterBottom: 0.18, tessellation: 12
+}, scene);
+ponytail.position = new C.Vector3(0, 1.55, -0.32);
+ponytail.rotation.x = -0.4;
+ponytail.parent = mannequinRoot;
+ponytail.setEnabled(false);
+const ponytailMat = new C.PBRMaterial('ponytailMat', scene);
+ponytailMat.albedoColor = new C.Color3(0.4, 0.15, 0.1);
+ponytailMat.roughness = 0.5;
+ponytail.material = ponytailMat;
+
+// Bun (hidden by default)
+const bun = C.MeshBuilder.CreateSphere('bun', {diameter: 0.28, segments: 12}, scene);
+bun.position = new C.Vector3(0, 1.98, -0.05);
+bun.parent = mannequinRoot;
+bun.setEnabled(false);
+const bunMat = new C.PBRMaterial('bunMat', scene);
+bunMat.albedoColor = new C.Color3(0.25, 0.1, 0.05);
+bunMat.roughness = 0.5;
+bun.material = bunMat;
 
 // Shoes
 const shoeL = C.MeshBuilder.CreateBox('shoeL', {width:0.18, height:0.1, depth:0.3}, scene);
@@ -509,33 +568,75 @@ function applyColor(mat, color){
 }
 
 function applyItem(item){
+  // Reset visibility flags for hair variations before processing head
+  longHair.setEnabled(false);
+  ponytail.setEnabled(false);
+  bun.setEnabled(false);
+
   // Update materials based on slot
   switch(item.slot){
     case 'head':
+      // Default: small bob (use hair sphere on top)
       hair.setEnabled(true);
       applyColor(hairMat, item.color);
-      // Override face (e.g. hat covers)
+      // Hide all head-derived overlays by default
+      longHair.setEnabled(false);
+      ponytail.setEnabled(false);
+      bun.setEnabled(false);
+      // Override per style
       if (item.id === 'hat-fedora'){
         hair.setEnabled(false);
+        longHair.setEnabled(false);
+        ponytail.setEnabled(false);
+        bun.setEnabled(false);
         headMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);  // skin shows under
+      } else if (item.id === 'hair-long'){
+        hair.setEnabled(false);  // hide the bob, show long flowing hair
+        longHair.setEnabled(true);
+        applyColor(longHairMat, item.color);
+      } else if (item.id === 'hair-pony'){
+        hair.setEnabled(false);
+        ponytail.setEnabled(true);
+        applyColor(ponytailMat, item.color);
+      } else if (item.id === 'hair-bun'){
+        hair.setEnabled(false);
+        bun.setEnabled(true);
+        applyColor(bunMat, item.color);
       }
       break;
     case 'top':
-    case 'blazer':
       bodyMat.albedoColor = new C.Color3(item.color[0], item.color[1], item.color[2]);
       body.scaling = new C.Vector3(1, 0.9, 1);  // tighter fit
+      // If blazer was visible, hide it (top replaces it visually)
+      break;
+    case 'blazer':
+      // Render blazer as an outer capsule layer
+      blazerMesh.setEnabled(true);
+      applyColor(blazerMat, item.color);
       break;
     case 'bottom':
-      // Use legs to represent bottom color (skirt/pants)
-      legsMat.albedoColor = new C.Color3(item.color[0], item.color[1], item.color[2]);
-      // Skirt effect: scale legs wider
-      const isSkirt = item.style === 'pencil' || item.style === 'casual';
-      legL.scaling = new C.Vector3(isSkirt ? 1.5 : 0.9, 1, 1);
-      legR.scaling = new C.Vector3(isSkirt ? 1.5 : 0.9, 1, 1);
-      // For trousers, narrow legs
-      if (item.style === 'formal'){
-        legL.scaling = new C.Vector3(0.9, 1, 1);
-        legR.scaling = new C.Vector3(0.9, 1, 1);
+      // Pencil skirt or A-line skirt: show skirt mesh, hide legs, shorten body
+      // Pants/trousers/jeans: hide skirt mesh, show legs
+      const isSkirt = item.style === 'pencil' || (item.style === 'casual' && item.id.includes('skirt'));
+      const isDressBottom = false; // future
+      if (isSkirt){
+        skirt.setEnabled(true);
+        applyColor(skirtMat, item.color);
+        legL.setEnabled(false);
+        legR.setEnabled(false);
+        // Body shortened to upper torso only (skirt covers waist down)
+        body.scaling = new C.Vector3(1, 0.55, 1);
+        body.position.y = 1.1;
+      } else {
+        skirt.setEnabled(false);
+        legL.setEnabled(true);
+        legR.setEnabled(true);
+        legsMat.albedoColor = new C.Color3(item.color[0], item.color[1], item.color[2]);
+        // Pants: narrow legs
+        legL.scaling = new C.Vector3(0.95, 1, 1);
+        legR.scaling = new C.Vector3(0.95, 1, 1);
+        body.scaling = new C.Vector3(1, 1, 1);
+        body.position.y = 0.95;
       }
       break;
     case 'shoes':
@@ -579,17 +680,27 @@ function unequipItem(slot){
   switch(slot){
     case 'head':
       hair.setEnabled(true);
+      longHair.setEnabled(false);
+      ponytail.setEnabled(false);
+      bun.setEnabled(false);
       headMat.albedoColor = new C.Color3(0.96, 0.85, 0.78);
       break;
     case 'top':
-    case 'blazer':
       bodyMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
       body.scaling = new C.Vector3(1, 1, 1);
+      break;
+    case 'blazer':
+      blazerMesh.setEnabled(false);
       break;
     case 'bottom':
       legsMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);
       legL.scaling = new C.Vector3(1, 1, 1);
       legR.scaling = new C.Vector3(1, 1, 1);
+      legL.setEnabled(true);
+      legR.setEnabled(true);
+      skirt.setEnabled(false);
+      body.scaling = new C.Vector3(1, 1, 1);
+      body.position.y = 0.95;
       break;
     case 'shoes':
       shoesMat.albedoColor = new C.Color3(0.85, 0.75, 0.6);
@@ -738,37 +849,60 @@ window.startRunway = function(){
   }
   STATE.walking = true;
   runway.isVisible = true;
-  camera.setTarget(new C.Vector3(0, 1.0, 2));
+  // Reset mannequin to start position
+  mannequinRoot.position.set(0, 0, -3);
+  // Camera: side view of runway
+  camera.setTarget(new C.Vector3(0, 1, 0));
+  camera.alpha = -Math.PI / 2 + 0.4;
+  camera.beta = Math.PI / 2.6;
+  camera.radius = 4.5;
   document.getElementById('stageName').textContent = '🌟 Runway — เดินแบบสด ✨';
   // Walk animation
-  mannequinRoot.position.z = -3;
   let t = 0;
+  const startZ = -3;
+  const endZ = 4;
+  const duration = 10; // seconds
+  const startTime = performance.now();
   const walk = () => {
     if (!STATE.walking) return;
-    t += 0.016;
-    mannequinRoot.position.z += 0.025;
-    // Body sway
-    body.position.x = Math.sin(t * 8) * 0.04;
-    legL.position.x = -0.13 + Math.sin(t * 8) * 0.05;
-    legR.position.x = 0.13 - Math.sin(t * 8) * 0.05;
-    body.rotation.z = Math.sin(t * 8) * 0.05;
-    // Camera follow
-    camera.alpha = -Math.PI/2 + Math.sin(t * 0.3) * 0.15;
-    if (mannequinRoot.position.z > 4){
-      mannequinRoot.position.z = -3;
+    const elapsed = (performance.now() - startTime) / 1000;
+    const progress = Math.min(elapsed / duration, 1);
+    // Move mannequin forward
+    mannequinRoot.position.z = startZ + (endZ - startZ) * progress;
+    // Body sway (side to side)
+    const sway = Math.sin(elapsed * 8);
+    body.position.x = sway * 0.04;
+    // Leg swing (alternating)
+    legL.position.x = -0.13 + Math.max(0, sway) * 0.08;
+    legR.position.x = 0.13 - Math.max(0, -sway) * 0.08;
+    legL.position.z = -sway * 0.05;
+    legR.position.z = sway * 0.05;
+    body.rotation.z = sway * 0.05;
+    // Slight vertical bounce
+    mannequinRoot.position.y = Math.abs(sway) * 0.03;
+    // Camera follows along the runway
+    camera.target.z = mannequinRoot.position.z;
+    if (progress < 1){
+      requestAnimationFrame(walk);
+    } else {
+      stopRunway();
     }
-    requestAnimationFrame(walk);
   };
   walk();
-  setTimeout(() => {
-    STATE.walking = false;
-    runway.isVisible = false;
-    camera.setTarget(new C.Vector3(0, 1, 0));
-    document.getElementById('stageName').textContent = 'Dressing Room · Fitting Mirror';
-    mannequinRoot.position.set(0, 0, 0);
-    body.position.x = 0; body.rotation.z = 0;
-    legL.position.x = -0.13; legR.position.x = 0.13;
-  }, 12000);
+};
+
+window.stopRunway = function(){
+  STATE.walking = false;
+  runway.isVisible = false;
+  camera.setTarget(new C.Vector3(0, 1, 0));
+  camera.alpha = -Math.PI / 2;
+  camera.beta = Math.PI / 2.6;
+  camera.radius = 3.5;
+  document.getElementById('stageName').textContent = 'Dressing Room · Fitting Mirror';
+  mannequinRoot.position.set(0, 0, 0);
+  body.position.x = 0; body.rotation.z = 0;
+  legL.position.x = -0.13; legR.position.x = 0.13;
+  legL.position.z = 0; legR.position.z = 0;
 };
 
 // ═══ RENDER UI ════════════════════════════════════════════════════

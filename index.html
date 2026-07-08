@@ -36,6 +36,7 @@ button{
 .btn-pink{background:linear-gradient(135deg,var(--pink),#c026d3)}
 .btn-cyan{background:linear-gradient(135deg,var(--cyan),#0891b2)}
 .btn-purple{background:linear-gradient(135deg,#8b5cf6,#6d28d9)}
+.btn-orange{background:linear-gradient(135deg,#f97316,#ea580c)}
 .btn-ghost{background:rgba(255,255,255,.1);border:1px solid rgba(255,255,255,.2)}
 button:hover{transform:translateY(-1px);box-shadow:0 6px 20px rgba(236,72,153,.3)}
 button:active{transform:translateY(0)}
@@ -148,6 +149,57 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
   backdrop-filter:blur(8px);z-index:50;
 }
 .modal-bg.show{display:flex}
+.save-slot{
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:12px;
+  margin-bottom:8px
+}
+.save-slot.has-data{
+  border-color:var(--gold);
+  background:rgba(251,191,36,.08)
+}
+.save-slot-head{
+  display:flex;
+  align-items:center;
+  gap:8px;
+  margin-bottom:6px
+}
+.save-slot-num{
+  background:var(--gold);
+  color:#1a0f2e;
+  font-weight:800;
+  font-size:12px;
+  padding:2px 8px;
+  border-radius:999px
+}
+.save-slot-name{
+  font-weight:700;
+  font-size:14px
+}
+.save-slot-theme{
+  font-size:11px;
+  color:var(--cyan);
+  margin-bottom:4px
+}
+.save-slot-items{
+  font-size:11px;
+  color:#cbd5e1;
+  margin-bottom:8px;
+  line-height:1.4;
+  max-height:48px;
+  overflow:hidden
+}
+.save-slot-actions{
+  display:flex;
+  gap:6px
+}
+.save-slot-actions button{
+  flex:1;
+  font-size:11px;
+  padding:6px 8px
+}
 .modal{
   background:var(--bg);border:1px solid var(--border);border-radius:14px;
   padding:24px;max-width:520px;width:90%;
@@ -181,6 +233,7 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
     <button class="btn-ghost" id="btnHelp">❓ วิธีเล่น</button>
     <button class="btn-cyan" id="btnRunway">🚶 Runway</button>
     <button class="btn-purple" id="btnShare">🔗 แชร์</button>
+    <button class="btn-orange" id="btnPhoto">📸 ถ่ายภาพ</button>
     <button class="btn-pink" id="btnScore">📊 ให้คะแนน</button>
   </div>
 </header>
@@ -207,6 +260,36 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
         </div>
       </div>
     </div>
+
+    <!-- Photo Modal -->
+    <div class="modal-bg" id="modalPhoto">
+      <div class="modal" style="max-width:720px">
+        <h3>📸 Photo Mode</h3>
+        <p>จับภาพ mannequin ปัจจุบันเป็น PNG พร้อมกรอบ theme</p>
+        <canvas id="photoCanvas" style="display:block;margin:12px auto;width:100%;max-width:680px;height:auto;border:2px solid var(--gold);border-radius:8px;background:#0f0f17"></canvas>
+        <div class="modal-row">
+          <button class="btn-orange" id="btnPhotoCapture">📸 จับภาพ</button>
+          <button class="btn-purple" id="btnPhotoDownload">💾 ดาวน์โหลด</button>
+          <button class="btn-ghost" id="btnPhotoClose">ปิด</button>
+        </div>
+        <p style="font-size:11px;color:var(--text-dim)">ภาพจะรวม theme + score + รายการที่ใส่อยู่</p>
+      </div>
+    </div>
+
+    <!-- Save/Load Modal -->
+    <div class="modal-bg" id="modalSaveLoad">
+      <div class="modal">
+        <h3>💾 Save / Load Outfits</h3>
+        <p>บันทึก outfit ปัจจุบันเป็น slot (เก็บใน browser เท่านั้น)</p>
+        <div id="saveSlots" style="margin:12px 0"></div>
+        <div class="modal-row">
+          <input type="text" id="saveName" placeholder="ตั้งชื่อ outfit (optional)" style="flex:1;padding:8px;border-radius:6px;border:1px solid var(--border);background:rgba(255,255,255,.05);color:#fff;font-size:12px">
+          <button class="btn-pink" id="btnSaveNow">💾 Save</button>
+          <button class="btn-ghost" id="btnSaveLoadClose">ปิด</button>
+        </div>
+        <p style="font-size:11px;color:var(--text-dim)">ข้อมูลเก็บใน localStorage (fitcheck_outfit_slot_X)</p>
+      </div>
+    </div>
   </div>
 
   <aside>
@@ -221,6 +304,7 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
 
     <h3>👚 Wardrobe</h3>
     <div class="wardrobe" id="wardrobe"></div>
+    <button class="btn-purple" id="btnSaveLoadOpen" style="width:100%;margin-top:8px">💾 Save / Load Outfits</button>
 
     <h3>📊 Score</h3>
     <div class="score-panel">
@@ -604,6 +688,22 @@ shoesMat.roughness = 0.5;
 shoeUpperL.material = shoesMat;
 shoeUpperR.material = shoesMat;
 
+// Boot shaft (only visible for boots) — tall cylinder covering the calf
+const bootShaftL = C.MeshBuilder.CreateCylinder('bootShaftL', {
+  height: 0.38, diameter: 0.16, tessellation: 16
+}, scene);
+bootShaftL.position = new C.Vector3(-0.13, 0.2, 0.0);
+bootShaftL.parent = shoesRoot;
+bootShaftL.setEnabled(false);
+const bootShaftR = C.MeshBuilder.CreateCylinder('bootShaftR', {
+  height: 0.38, diameter: 0.16, tessellation: 16
+}, scene);
+bootShaftR.position = new C.Vector3(0.13, 0.2, 0.0);
+bootShaftR.parent = shoesRoot;
+bootShaftR.setEnabled(false);
+bootShaftL.material = shoesMat;  // share color material
+bootShaftR.material = shoesMat;
+
 // Legacy references so existing code still works
 const shoeL = shoeUpperL;
 const shoeR = shoeUpperR;
@@ -774,6 +874,22 @@ function applyItem(item){
         shoeUpperL.position.y = 0.06;
         shoeUpperR.position.y = 0.06;
       }
+      // Boots: tall cylinder shaft covering calf + enable shaft mesh
+      bootShaftL.setEnabled(false);
+      bootShaftR.setEnabled(false);
+      if (item.id === 'shoes-boots'){
+        bootShaftL.setEnabled(true);
+        bootShaftR.setEnabled(true);
+        // Boots have heel + tall upper
+        heelL.setEnabled(true);
+        heelR.setEnabled(true);
+        soleL.position.y = 0.0;
+        soleR.position.y = 0.0;
+        shoeUpperL.position.y = 0.06;
+        shoeUpperR.position.y = 0.06;
+        shoeUpperL.scaling = new C.Vector3(1, 1, 1);
+        shoeUpperR.scaling = new C.Vector3(1, 1, 1);
+      }
       break;
     case 'accessory':
       watchMesh.setEnabled(item.id === 'acc-watch');
@@ -834,6 +950,8 @@ function unequipItem(slot){
       soleR.position.y = 0.04;
       heelL.setEnabled(false);
       heelR.setEnabled(false);
+      bootShaftL.setEnabled(false);
+      bootShaftR.setEnabled(false);
       break;
     case 'accessory':
       watchMesh.setEnabled(false);
@@ -970,7 +1088,154 @@ function gradeFromScore(s){
   return {grade: 'F', desc: 'เปลี่ยนชุดใหม่เถอะ 😅'};
 }
 
-// ═══ RUNWAY WALK ════════════════════════════════════════════════════
+// ═══ PHOTO MODE ════════════════════════════════════════════════════════
+window.photoState = { dataUrl: null };
+window.openPhotoModal = function(){
+  document.getElementById('modalPhoto').classList.add('show');
+  // Auto-capture
+  setTimeout(window.capturePhoto, 250);
+};
+window.capturePhoto = function(){
+  // Grab canvas via toDataURL — this is what we've validated works
+  const canvas = document.getElementById('renderCanvas');
+  const sb = document.createElement('canvas');
+  sb.width = canvas.width;
+  sb.height = canvas.height + 130;
+  const ctx = sb.getContext('2d');
+  // Background gradient (theme color around canvas)
+  const theme = THEMES.find(t => t.id === STATE.theme) || THEMES[0];
+  const grad = ctx.createLinearGradient(0, 0, 0, sb.height);
+  grad.addColorStop(0, '#1a0f2e');
+  grad.addColorStop(1, '#0f0f17');
+  ctx.fillStyle = grad;
+  ctx.fillRect(0, 0, sb.width, sb.height);
+  // Draw the 3D scene
+  ctx.drawImage(canvas, 0, 0);
+  // Bottom bar with theme + score + items
+  ctx.fillStyle = '#1a0f2e';
+  ctx.fillRect(0, canvas.height, sb.width, 130);
+  // Header
+  ctx.fillStyle = '#fbbf24';
+  ctx.font = 'bold 28px system-ui, sans-serif';
+  ctx.textAlign = 'left';
+  ctx.fillText(`👗 ${theme.emoji} ${theme.name}`, 16, canvas.height + 36);
+  // Score
+  const score = STATE.score ? STATE.score.total : (calculateScore() || {total: 0}).total;
+  const grade = gradeFromScore(score);
+  ctx.fillStyle = score >= 80 ? '#10b981' : score >= 60 ? '#fbbf24' : '#f59e0b';
+  ctx.font = 'bold 22px system-ui, sans-serif';
+  ctx.fillText(`Score: ${score}/100  ${grade.grade}`, 16, canvas.height + 70);
+  // Items list
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = '13px system-ui, sans-serif';
+  const items = Object.entries(STATE.equipped).filter(([k, v]) => v).map(([k, v]) => `${k}:${getItem(v)?.name || v}`).join('  ·  ');
+  ctx.fillText(items, 16, canvas.height + 100);
+  // Brand watermark bottom-right
+  ctx.fillStyle = 'rgba(251, 191, 36, 0.4)';
+  ctx.font = '12px system-ui, sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText('FitCheck Studio  ·  codehub.sj88ai.com/fitcheck', sb.width - 16, sb.height - 14);
+  // Border frame
+  ctx.strokeStyle = '#fbbf24';
+  ctx.lineWidth = 4;
+  ctx.strokeRect(2, 2, sb.width - 4, sb.height - 4);
+  // Persist
+  window.photoState.dataUrl = sb.toDataURL('image/png');
+  // Display preview in modal canvas (resize to match buffer)
+  const pc = document.getElementById('photoCanvas');
+  pc.width = sb.width;
+  pc.height = sb.height;
+  pc.style.maxWidth = '100%';
+  pc.getContext('2d').drawImage(sb, 0, 0);
+};
+window.downloadPhoto = function(){
+  if (!window.photoState.dataUrl){
+    window.capturePhoto();
+  }
+  const link = document.createElement('a');
+  link.href = window.photoState.dataUrl;
+  link.download = `fitcheck-${STATE.theme}-${Date.now()}.png`;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+};
+
+// ═══ SAVE / LOAD OUTFITS ═══════════════════════════════════════════════════
+const SAVE_SLOTS = 3;
+const SAVE_KEY_PREFIX = 'fitcheck_outfit_slot_';
+function loadSlot(i){
+  try { return JSON.parse(localStorage.getItem(SAVE_KEY_PREFIX + i) || 'null'); }
+  catch(e){ return null; }
+}
+function saveSlot(i, data){
+  localStorage.setItem(SAVE_KEY_PREFIX + i, JSON.stringify(data));
+}
+function renderSaveSlots(){
+  let slotsHtml = '';
+  for (let i = 0; i < SAVE_SLOTS; i++){
+    const s = loadSlot(i);
+    const itemNames = s ? Object.entries(s.equipped).filter(([k, v]) => v).map(([k, v]) => getItem(v)?.name || v).join(', ') || '(empty)' : 'ว่าง';
+    const themeName = s ? (THEMES.find(t => t.id === s.theme)?.name || s.theme) : '—';
+    const label = s?.name || `Slot ${i + 1}`;
+    slotsHtml += '<div class="save-slot">' +
+      '<div class="save-slot-head">' +
+        `<span class="save-slot-num">#${i + 1}</span>` +
+        `<span class="save-slot-name">${label}</span>` +
+      '</div>' +
+      `<div class="save-slot-theme">${themeName}</div>` +
+      `<div class="save-slot-items">${itemNames}</div>` +
+      '<div class="save-slot-actions">' +
+        '<button class="btn-cyan save-load-btn" data-slot="' + i + '">ใส่</button>' +
+        '<button class="btn-ghost save-del-btn" data-slot="' + i + '">ลบ</button>' +
+      '</div>' +
+    '</div>';
+  }
+  document.getElementById('saveSlots').innerHTML = slotsHtml;
+  // Wire slot buttons
+  document.querySelectorAll('.save-load-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const slot = parseInt(btn.getAttribute('data-slot'));
+      const s = loadSlot(slot);
+      if (!s) return;
+      // Restore theme + items
+      STATE.theme = s.theme;
+      Object.keys(STATE.equipped).forEach(k => STATE.equipped[k] = null);
+      Object.entries(s.equipped).forEach(([k, v]) => { STATE.equipped[k] = v; });
+      // Re-apply all items
+      WARDROBE.filter(w => Object.values(STATE.equipped).includes(w.id))
+        .forEach(item => applyItem(item));
+      renderAll();
+      if (typeof syncOutfitHash === 'function') syncOutfitHash();
+      document.getElementById('modalSaveLoad').classList.remove('show');
+    });
+  });
+  document.querySelectorAll('.save-del-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      const slot = parseInt(btn.getAttribute('data-slot'));
+      localStorage.removeItem(SAVE_KEY_PREFIX + slot);
+      renderSaveSlots();
+    });
+  });
+}
+window.openSaveLoadModal = function(){
+  renderSaveSlots();
+  document.getElementById('modalSaveLoad').classList.add('show');
+};
+window.saveToSlot = function(){
+  // Find first empty slot, else overwrite #1
+  let slot = -1;
+  for (let i = 0; i < SAVE_SLOTS; i++){
+    if (!loadSlot(i)){ slot = i; break; }
+  }
+  if (slot < 0) slot = 0;  // overwrite first if full
+  const name = (document.getElementById('saveName')?.value || '').trim() || `Outfit ${Date.now() % 10000}`;
+  const data = { name, theme: STATE.theme, equipped: {...STATE.equipped}, ts: Date.now() };
+  saveSlot(slot, data);
+  document.getElementById('saveName').value = '';
+  renderSaveSlots();
+};
+
+// ═══ RUNWAY WALK ════════════════════════════════════════════════════════
 window.startRunway = function(){
   if (STATE.walking) return;
   const equippedCount = Object.values(STATE.equipped).filter(Boolean).length;
@@ -1242,7 +1507,17 @@ document.querySelector('#modalHelp .btn-cyan').addEventListener('click', () =>
 document.getElementById('btnScore').addEventListener('click', () => scoreOutfit());
 document.getElementById('btnRunway').addEventListener('click', () => startRunway());
 document.getElementById('btnShare').addEventListener('click', () => copyShareLink());
-document.getElementById('btnShare').addEventListener('click', () => copyShareLink());
+document.getElementById('btnPhoto').addEventListener('click', () => openPhotoModal());
+document.getElementById('btnPhotoCapture').addEventListener('click', () => capturePhoto());
+document.getElementById('btnPhotoDownload').addEventListener('click', () => downloadPhoto());
+document.getElementById('btnPhotoClose').addEventListener('click', () => document.getElementById('modalPhoto').classList.remove('show'));
+
+// Save/Load — button is placed in wardrobe panel
+document.getElementById('btnSaveLoadOpen').addEventListener('click', () => openSaveLoadModal());
+document.getElementById('btnSaveNow').addEventListener('click', () => saveToSlot());
+document.getElementById('btnSaveLoadClose').addEventListener('click', () => document.getElementById('modalSaveLoad').classList.remove('show'));
+window.openSaveLoadModal = openSaveLoadModal;
+window.saveToSlot = saveToSlot;
 
 </script>
 </body>

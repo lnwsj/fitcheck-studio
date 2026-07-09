@@ -7,13 +7,19 @@
 
 ## 🎯 Game Concept
 
-You get a 3D mannequin and 3 work-themed challenges. Pick the right outfit for each occasion, then walk the runway and get scored.
+You get a 3D mannequin and 7 themed challenges. Pick the right outfit for each occasion, then walk the runway and get scored. v1.4 adds Halloween theme, AI Fashion Advisor, Outfit Comparison, Daily Challenge, Photo Avatar.
 
-- **3 themes** with rubrics (required items, bonuses, style preferences, perfect-outfit combo)
-- **30 wardrobe items** across head/top/blazer/bottom/shoes/accessory slots
+- **7 themes** with rubrics (Casual Friday, Board Meeting, Client Dinner, Beach Day, Wedding Guest, Office Party, **Halloween Night** 🎃)
+- **64+ wardrobe items** across head/top/blazer/bottom/shoes/accessory slots
+- **8 hat types** — Beanie, Cowboy, TopHat, Visor, Party, Witch, Cat, Bow (each with custom position+scale)
 - **Drag & dress** — click items to equip, click again to unequip
 - **Runway mode** — animation of the mannequin walking out
 - **Score algorithm** — required slots (+30 each), accessory bonus (+10), style match (+5 each, cap 20), avoid-style penalty (-10), perfect outfit bonus (+30)
+- **AI Fashion Advisor** — real-time tips on missing slots, style mismatch, color harmony, perfect outfit
+- **Outfit Comparison** — side-by-side A vs B with score diff
+- **Daily Challenge** — random theme per day, submit score, share link
+- **Photo Avatar** — use latest photo or upload as profile picture
+- **Save/Load Outfits** — 3 slots in localStorage
 
 ## 🎨 Themes
 

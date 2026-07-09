@@ -142,6 +142,110 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
   border-radius:10px;font-weight:800;font-size:18px;
 }
 
+.advisor-panel{
+  background:linear-gradient(135deg,rgba(168,85,247,.15),rgba(99,102,241,.15));
+  border:1px solid var(--border);
+  border-radius:12px;
+  padding:14px;
+  margin-top:10px
+}
+.advisor-panel h4{
+  margin:0 0 8px 0;
+  font-size:14px;
+  color:var(--gold);
+  display:flex;
+  align-items:center;
+  gap:4px
+}
+.advisor-tip{
+  display:flex;
+  align-items:flex-start;
+  gap:6px;
+  font-size:11px;
+  line-height:1.4;
+  padding:6px 0;
+  border-bottom:1px solid rgba(255,255,255,.06);
+  color:#d1d5db
+}
+.advisor-tip:last-child{border-bottom:none}
+.advisor-icon{font-size:13px;flex-shrink:0;margin-top:1px}
+.advisor-empty{color:var(--green);font-size:12px;text-align:center;padding:8px}
+
+.header-avatar{
+  width:32px;
+  height:32px;
+  border-radius:50%;
+  border:2px solid var(--gold);
+  margin-left:8px;
+  cursor:pointer;
+  object-fit:cover;
+  transition:transform .15s
+}
+.header-avatar:hover{transform:scale(1.1)}
+
+.compare-grid{
+  display:grid;
+  grid-template-columns:1fr 1fr;
+  gap:12px;
+  margin:12px 0
+}
+.compare-cell{
+  background:rgba(255,255,255,.04);
+  border:1px solid var(--border);
+  border-radius:10px;
+  padding:10px
+}
+.compare-cell h4{
+  margin:0 0 8px 0;
+  font-size:13px
+}
+.compare-canvas-wrap{
+  background:#0f0f17;
+  border-radius:6px;
+  overflow:hidden;
+  margin-bottom:8px
+}
+.compare-score{
+  font-size:13px;
+  margin-bottom:4px;
+  text-align:center
+}
+.compare-items{
+  font-size:10px;
+  color:#cbd5e1;
+  line-height:1.3;
+  text-align:center
+}
+.compare-select{
+  width:100%;
+  padding:6px;
+  margin-bottom:8px;
+  background:rgba(255,255,255,.05);
+  color:#fff;
+  border:1px solid var(--border);
+  border-radius:6px;
+  font-size:12px
+}
+
+.challenge-stats{
+  background:rgba(0,0,0,.3);
+  border-radius:8px;
+  padding:12px;
+  margin:12px 0;
+  text-align:center
+}
+.challenge-result{
+  font-size:15px;
+  font-weight:700
+}
+#challengePrompt{
+  font-size:14px;
+  line-height:1.5;
+  padding:8px;
+  background:rgba(0,0,0,.2);
+  border-radius:8px
+}
+
 /* Modal */
 .modal-bg{
   position:absolute;inset:0;background:rgba(0,0,0,.7);
@@ -224,6 +328,7 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
   <div class="brand">
     <span class="brand-icon">👗</span>
     <span class="brand-text">FitCheck Studio</span>
+    <img id="headerAvatar" class="header-avatar" style="display:none" alt="avatar" title="คลิกเพื่อเปลี่ยนรูปโปรไฟล์">
   </div>
   <div class="score-pill">
     <span><span class="lbl">Theme:</span> <span class="val" id="curThemeName">Casual Friday</span></span>
@@ -234,6 +339,8 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
     <button class="btn-cyan" id="btnRunway">🚶 Runway</button>
     <button class="btn-purple" id="btnShare">🔗 แชร์</button>
     <button class="btn-orange" id="btnPhoto">📸 ถ่ายภาพ</button>
+    <button class="btn-cyan" id="btnCompare" style="font-size:11px;padding:6px 10px">⚖️ เทียบ</button>
+    <button class="btn-pink" id="btnChallenge" style="font-size:11px;padding:6px 10px">🎮 Challenge</button>
     <button class="btn-pink" id="btnScore">📊 ให้คะแนน</button>
   </div>
 </header>
@@ -290,6 +397,64 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
         <p style="font-size:11px;color:var(--text-dim)">ข้อมูลเก็บใน localStorage (fitcheck_outfit_slot_X)</p>
       </div>
     </div>
+
+    <!-- Compare Modal -->
+    <div class="modal-bg" id="modalCompare">
+      <div class="modal" style="max-width:900px">
+        <h3>⚖️ Outfit Comparison</h3>
+        <p>เทียบ outfit ปัจจุบันกับ outfit จาก slot — เห็น side-by-side + คะแนนต่าง</p>
+        <div class="compare-grid">
+          <div class="compare-cell">
+            <h4 style="color:var(--cyan)">📌 Outfit A (ปัจจุบัน)</h4>
+            <div class="compare-canvas-wrap"><canvas id="compareA" style="width:100%;height:auto;background:#0f0f17;border-radius:6px"></canvas></div>
+            <div id="compareAScore" class="compare-score"></div>
+            <div id="compareAItems" class="compare-items"></div>
+          </div>
+          <div class="compare-cell">
+            <h4 style="color:var(--gold)">📂 Outfit B (จาก slot)</h4>
+            <select id="compareSlotSel" class="compare-select"></select>
+            <div class="compare-canvas-wrap"><canvas id="compareB" style="width:100%;height:auto;background:#0f0f17;border-radius:6px"></canvas></div>
+            <div id="compareBScore" class="compare-score"></div>
+            <div id="compareBItems" class="compare-items"></div>
+          </div>
+        </div>
+        <div class="modal-row" style="margin-top:12px">
+          <button class="btn-ghost" id="btnCompareClose">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Challenge Modal -->
+    <div class="modal-bg" id="modalChallenge">
+      <div class="modal" style="max-width:560px">
+        <h3>🎮 Daily Challenge</h3>
+        <p id="challengePrompt">โหลดโจทย์...</p>
+        <div class="challenge-stats" id="challengeStats"></div>
+        <div class="modal-row">
+          <button class="btn-pink" id="btnChallengeNew">🎲 โจทย์ใหม่</button>
+          <button class="btn-purple" id="btnChallengeShare">📤 ส่งคำตอบ</button>
+          <button class="btn-ghost" id="btnChallengeClose">ปิด</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Avatar Modal -->
+    <div class="modal-bg" id="modalAvatar">
+      <div class="modal" style="max-width:480px">
+        <h3>📸 Profile Avatar</h3>
+        <p>เปลี่ยนรูปโปรไฟล์ใน header เป็นภาพ Photo ของคุณ</p>
+        <div class="avatar-picker">
+          <canvas id="avatarCanvas" style="width:160px;height:160px;border-radius:50%;background:#0f0f17;display:block;margin:8px auto;border:2px solid var(--gold)"></canvas>
+          <input type="file" id="avatarUpload" accept="image/*" style="display:none">
+        </div>
+        <div class="modal-row" style="margin-top:12px">
+          <button class="btn-orange" id="btnAvatarFromPhoto">📸 ใช้ภาพ Photo</button>
+          <button class="btn-purple" id="btnAvatarUpload">📁 อัปโหลดรูป</button>
+          <button class="btn-ghost" id="btnAvatarReset">🔄 รีเซ็ต</button>
+          <button class="btn-ghost" id="btnAvatarClose">ปิด</button>
+        </div>
+      </div>
+    </div>
   </div>
 
   <aside>
@@ -314,6 +479,7 @@ aside h3{font-size:13px;margin-top:14px;margin-bottom:8px;color:var(--cyan)}
       </div>
       <div class="grade-badge" id="gradeBadge" style="display:none"></div>
     </div>
+    <div class="advisor-panel" id="advisor"></div>
   </aside>
 </main>
 
@@ -374,6 +540,15 @@ const THEMES = [
     bonus: {accessory: 1},
     preferred: {style_match: ['dress','heels','pencil']},
     perfectOutfit: ['dress','heels']
+  },
+  {
+    id: 'halloween', name: 'Halloween Night', emoji: '🎃',
+    desc: 'ฮาโลวีน — แต่งตัว spooky แต่ยังเท่',
+    required: {top: 1, bottom: 1, shoes: 1},
+    bonus: {accessory: 1},
+    preferred: {style_match: ['sandal','dress','heels']},
+    avoidStyle: ['casual'],
+    perfectOutfit: ['dress','heels']
   }
 ];
 
@@ -385,6 +560,14 @@ const WARDROBE = [
   {id:'hair-pony', slot:'head', name:'ผมหางม้า', em:'💁‍♀️', color:[0.4,0.15,0.1], style:'casual'},
   {id:'hair-bun', slot:'head', name:'ผมรวบ', em:'👩‍🦰', color:[0.25,0.1,0.05], style:'formal'},
   {id:'hat-fedora', slot:'head', name:'หมวก Fedora', em:'🎩', color:[0.15,0.1,0.05], style:'formal'},
+  {id:'hat-beanie', slot:'head', name:'หมวกไหมพรม', em:'🧢', color:[0.95,0.4,0.3], style:'casual'},
+  {id:'hat-cowboy', slot:'head', name:'หมวกคาวบอย', em:'🤠', color:[0.4,0.25,0.1], style:'casual'},
+  {id:'hat-tophat', slot:'head', name:'หมวกท็อปแฮต', em:'🎩', color:[0.05,0.05,0.08], style:'formal'},
+  {id:'hat-visor', slot:'head', name:'หมวกวิสเปอร์', em:'🧢', color:[0.1,0.1,0.15], style:'casual'},
+  {id:'hat-party', slot:'head', name:'หมวกปาร์ตี้', em:'🥳', color:[0.95,0.3,0.5], style:'dress'},
+  {id:'hat-witch', slot:'head', name:'หมวกแม่มด', em:'🧙', color:[0.1,0.05,0.15], style:'dress'},
+  {id:'hat-cat', slot:'head', name:'หูแมว', em:'🐱', color:[0.3,0.25,0.2], style:'casual'},
+  {id:'hat-bow', slot:'head', name:'โบว์', em:'🎀', color:[0.95,0.4,0.55], style:'dress'},
   // Tops (upper body)
   {id:'top-tshirt', slot:'top', name:'เสื้อยืด', em:'👕', color:[0.95,0.95,0.95], style:'casual'},
   {id:'top-blouse', slot:'top', name:'เสื้อเบลาส์', em:'👚', color:[0.85,0.9,0.95], style:'formal'},
@@ -437,6 +620,14 @@ const WARDROBE = [
   {id:'acc-sunglasses', slot:'accessory', name:'แว่นกันแดด', em:'🕶️', color:[0.15,0.15,0.2], style:'casual'},
   {id:'acc-fascinator', slot:'accessory', name:'หมวกงาน', em:'🎀', color:[0.85,0.55,0.7], style:'dress'},
   {id:'acc-clutch', slot:'accessory', name:'กระเป๋าคลัทช์', em:'👛', color:[0.85,0.75,0.4], style:'dress'},
+  // Halloween items
+  {id:'top-dress-pumpkin', slot:'top', name:'เดรสฟักทอง', em:'🎃', color:[0.95,0.5,0.1], style:'dress'},
+  {id:'top-dress-vampire', slot:'top', name:'ชุดแวมไพร์', em:'🧛', color:[0.05,0.05,0.08], style:'dress'},
+  {id:'bottom-skirt-witch', slot:'bottom', name:'กระโปรงแม่มด', em:'🧙', color:[0.1,0.05,0.15], style:'pencil'},
+  {id:'bottom-trousers-cargo', slot:'bottom', name:'กางเกงคาร์โก้', em:'👖', color:[0.25,0.3,0.2], style:'casual'},
+  {id:'acc-broom', slot:'accessory', name:'ไม้กวาด', em:'🧹', color:[0.5,0.3,0.15], style:'casual'},
+  {id:'acc-cape', slot:'accessory', name:'ผ้าคลุม', em:'🧣', color:[0.4,0.05,0.1], style:'dress'},
+  {id:'acc-jackolantern', slot:'accessory', name:'โคมไฟฟักทอง', em:'🎃', color:[0.95,0.6,0.1], style:'dress'},
 ];
 
 // ═══ OUTFIT STATE ════════════════════════════════════════════════════════
@@ -784,6 +975,62 @@ function applyItem(item){
         ponytail.setEnabled(false);
         bun.setEnabled(false);
         headMat.albedoColor = new C.Color3(0.95, 0.83, 0.78);  // skin shows under
+      } else if (item.id === 'hat-beanie'){
+        // Beanie: round, low, sits on top of head
+        hair.setEnabled(true);
+        hair.position.y = 1.78;
+        hair.scaling = new C.Vector3(1.05, 0.6, 1.05);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-cowboy'){
+        // Cowboy: wide brim
+        hair.setEnabled(true);
+        hair.position.y = 1.88;
+        hair.scaling = new C.Vector3(1.4, 0.25, 1.4);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-tophat'){
+        // Tophat: tall cylinder (use a box for vertical extent)
+        hair.setEnabled(true);
+        hair.position.y = 1.92;
+        hair.scaling = new C.Vector3(0.9, 0.9, 0.9);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-visor'){
+        // Visor: very flat wide brim
+        hair.setEnabled(true);
+        hair.position.y = 1.75;
+        hair.scaling = new C.Vector3(1.5, 0.2, 1.5);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-party'){
+        // Party: tall pointed
+        hair.setEnabled(true);
+        hair.position.y = 1.95;
+        hair.scaling = new C.Vector3(0.7, 1.2, 0.7);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-witch'){
+        // Witch hat: conical pointed (tall)
+        hair.setEnabled(true);
+        hair.position.y = 2.0;
+        hair.scaling = new C.Vector3(0.6, 1.5, 0.6);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-cat'){
+        // Cat ears: small bumps on top
+        hair.setEnabled(true);
+        hair.position.y = 1.85;
+        hair.scaling = new C.Vector3(1.2, 0.4, 1.2);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
+      } else if (item.id === 'hat-bow'){
+        // Bow: small on top
+        hair.setEnabled(true);
+        hair.position.y = 1.88;
+        hair.scaling = new C.Vector3(0.9, 0.35, 0.9);
+        applyColor(hairMat, item.color);
+        longHair.setEnabled(false); ponytail.setEnabled(false); bun.setEnabled(false);
       } else if (item.id === 'hair-long'){
         hair.setEnabled(false);  // hide the bob, show long flowing hair
         longHair.setEnabled(true);
@@ -917,6 +1164,8 @@ function unequipItem(slot){
   switch(slot){
     case 'head':
       hair.setEnabled(true);
+      hair.position.y = 1.88;
+      hair.scaling = new C.Vector3(1.1, 0.5, 1.1);
       longHair.setEnabled(false);
       ponytail.setEnabled(false);
       bun.setEnabled(false);
@@ -975,6 +1224,7 @@ window.equipItem = function(itemId){
   applyItem(item);
   renderAll();
   if (typeof syncOutfitHash === 'function') syncOutfitHash();
+  if (typeof renderAdvisor === 'function') renderAdvisor();
 };
 
 window.unequipSlot = function(slot){
@@ -983,6 +1233,7 @@ window.unequipSlot = function(slot){
     STATE.equipped[slot] = null;
     renderAll();
     if (typeof syncOutfitHash === 'function') syncOutfitHash();
+    if (typeof renderAdvisor === 'function') renderAdvisor();
   }
 };
 
@@ -991,6 +1242,7 @@ window.selectTheme = function(themeId){
   STATE.score = null;
   renderAll();
   if (typeof syncOutfitHash === 'function') syncOutfitHash();
+  if (typeof renderAdvisor === 'function') renderAdvisor();
 };
 
 // ═══ SCORING ════════════════════════════════════════════════════
@@ -1077,7 +1329,96 @@ window.scoreOutfit = function(){
 syncOutfitHash();
   }
   renderScore();
+  renderAdvisor();
 };
+
+// ═══ AI FASHION ADVISOR ═══════════════════════════════════════════════════
+// Returns 3-5 actionable tips based on current outfit + theme
+window.getAdvisorTips = function(){
+  const tips = [];
+  const theme = THEMES.find(t => t.id === STATE.theme);
+  if (!theme) return tips;
+  const eq = STATE.equipped;
+  const filled = Object.entries(eq).filter(([k, v]) => v).map(([k, v]) => [k, getItem(v)]);
+
+  // Tip 1: Missing required slot
+  for (const [slot, count] of Object.entries(theme.required)){
+    if (!eq[slot]){
+      const slotLabel = {head:'หู/ผม', top:'เสื้อ', blazer:'เบลเซอร์', bottom:'กระโปรง/กางเกง', shoes:'รองเท้า', accessory:'เครื่องประดับ'}[slot] || slot;
+      tips.push({icon: '⚠️', text: `ยังไม่ได้ใส่${slotLabel} — เพิ่มได้อีก 30 คะแนน`});
+    }
+  }
+
+  // Tip 2: Style mismatch with theme
+  if (theme.avoidStyle){
+    for (const [slot, item] of filled){
+      if (item && theme.avoidStyle.includes(item.style)){
+        const themeName = theme.name;
+        tips.push({icon: '🚫', text: `${item.name} (${item.style}) ไม่เข้ากับธีม${themeName} — เปลี่ยนดีกว่า`});
+      }
+    }
+  }
+
+  // Tip 3: Style match bonus
+  if (theme.preferred.style_match){
+    const matched = filled.filter(([k, item]) => item && theme.preferred.style_match.includes(item.style)).length;
+    if (matched === 0){
+      tips.push({icon: '💡', text: 'ยังไม่มีไอเท็มที่ style ตรงกับธีม — ลองดู Wardrobe'});
+    } else if (matched >= 3){
+      tips.push({icon: '✨', text: `Style match ${matched} ชิ้น — เก่งมาก!`});
+    }
+  }
+
+  // Tip 4: Perfect outfit check
+  if (theme.perfectOutfit && theme.perfectOutfit.length > 0){
+    const equippedStyles = filled.map(([k, item]) => item?.style).filter(Boolean);
+    const allMatch = theme.perfectOutfit.every(s => equippedStyles.includes(s));
+    if (allMatch){
+      tips.push({icon: '💎', text: `Perfect Outfit! +30 bonus — ครบทุก style ที่ธีมต้องการ`});
+    } else {
+      const missing = theme.perfectOutfit.filter(s => !equippedStyles.includes(s));
+      if (missing.length === 1){
+        tips.push({icon: '🎯', text: `เหลือ ${missing[0]} อีก 1 ชิ้น — ครบ Perfect!`});
+      } else if (missing.length <= 2){
+        tips.push({icon: '🎯', text: `ต้องเพิ่ม ${missing.join(', ')} เพื่อ Perfect Outfit`});
+      }
+    }
+  }
+
+  // Tip 5: Accessory bonus hint
+  if (theme.bonus.accessory && !eq.accessory){
+    tips.push({icon: '💍', text: 'ใส่เครื่องประดับเพิ่ม +10 คะแนน'});
+  }
+
+  // Tip 6: Top color harmony check (visual)
+  if (eq.top && eq.bottom){
+    const t = getItem(eq.top);
+    const b = getItem(eq.bottom);
+    if (t && b){
+      const contrast = Math.abs(t.color[0] - b.color[0]) + Math.abs(t.color[1] - b.color[1]) + Math.abs(t.color[2] - b.color[2]);
+      if (contrast < 0.3){
+        tips.push({icon: '🎨', text: 'เสื้อ+กระโปรงสีใกล้กันเกินไป ลองตัดกันสักหน่อย'});
+      } else if (contrast > 2.0 && t.style === 'formal'){
+        tips.push({icon: '👔', text: 'สีเสื้อ+กระโปรงตัดกันแรงไปสำหรับ formal — ลองโทนใกล้กัน'});
+      }
+    }
+  }
+
+  return tips.slice(0, 5);  // cap at 5 tips
+};
+
+function renderAdvisor(){
+  const tips = window.getAdvisorTips();
+  const el = document.getElementById('advisor');
+  if (!el) return;
+  if (tips.length === 0){
+    el.innerHTML = '<div class="advisor-empty">✨ แต่งตัวเก่งมาก!</div>';
+    return;
+  }
+  el.innerHTML = '<h4>🤖 AI Fashion Advisor</h4>' + tips.map(t =>
+    `<div class="advisor-tip"><span class="advisor-icon">${t.icon}</span><span>${t.text}</span></div>`
+  ).join('');
+}
 
 function gradeFromScore(s){
   if (s >= 90) return {grade: 'S', desc: 'สุดยอด — แต่งตัวเก่งมาก! ✨'};
@@ -1496,6 +1837,7 @@ WARDROBE.filter(w => Object.values(STATE.equipped).includes(w.id))
   .forEach(item => applyItem(item));
 
 renderAll();
+renderAdvisor();
 document.getElementById('bestScore').textContent = STATE.bestScore;
 syncOutfitHash();
 
@@ -1512,12 +1854,284 @@ document.getElementById('btnPhotoCapture').addEventListener('click', () => captu
 document.getElementById('btnPhotoDownload').addEventListener('click', () => downloadPhoto());
 document.getElementById('btnPhotoClose').addEventListener('click', () => document.getElementById('modalPhoto').classList.remove('show'));
 
+// Compare
+document.getElementById('btnCompare').addEventListener('click', () => openCompareModal());
+document.getElementById('compareSlotSel').addEventListener('change', updateCompareView);
+document.getElementById('btnCompareClose').addEventListener('click', () => document.getElementById('modalCompare').classList.remove('show'));
+document.getElementById('btnChallenge').addEventListener('click', () => openChallengeModal());
+
+// Challenge
+document.getElementById('btnChallengeNew').addEventListener('click', () => newChallenge());
+document.getElementById('btnChallengeShare').addEventListener('click', () => { submitChallenge(); copyShareLink(); });
+document.getElementById('btnChallengeClose').addEventListener('click', () => document.getElementById('modalChallenge').classList.remove('show'));
+
+// Avatar
+document.getElementById('btnAvatarFromPhoto').addEventListener('click', () => setAvatarFromPhoto());
+document.getElementById('btnAvatarUpload').addEventListener('click', () => setAvatarFromFile());
+document.getElementById('btnAvatarReset').addEventListener('click', () => resetAvatar());
+document.getElementById('btnAvatarClose').addEventListener('click', () => document.getElementById('modalAvatar').classList.remove('show'));
+document.getElementById('avatarUpload').addEventListener('change', e => {
+  const f = e.target.files[0]; if (!f) return;
+  const r = new FileReader();
+  r.onload = () => {
+    saveAvatar(r.result);
+    const ac = document.getElementById('avatarCanvas');
+    const img = new Image();
+    img.onload = () => {
+      ac.width = 160; ac.height = 160;
+      const size = Math.min(img.width, img.height);
+      const sx = (img.width - size) / 2, sy = (img.height - size) / 2;
+      ac.getContext('2d').drawImage(img, sx, sy, size, size, 0, 0, 160, 160);
+      updateHeaderAvatar();
+    };
+    img.src = r.result;
+  };
+  r.readAsDataURL(f);
+});
+document.getElementById('headerAvatar').addEventListener('click', () => openAvatarModal());
+
 // Save/Load — button is placed in wardrobe panel
 document.getElementById('btnSaveLoadOpen').addEventListener('click', () => openSaveLoadModal());
 document.getElementById('btnSaveNow').addEventListener('click', () => saveToSlot());
 document.getElementById('btnSaveLoadClose').addEventListener('click', () => document.getElementById('modalSaveLoad').classList.remove('show'));
 window.openSaveLoadModal = openSaveLoadModal;
 window.saveToSlot = saveToSlot;
+
+// ═══ OUTFIT COMPARISON ═══════════════════════════════════════════════════
+let _compareDataUrlA = null;
+let _compareDataUrlB = null;
+
+function buildPhotoDataUrl(label, theme, score, grade, items){
+  const canvas = document.getElementById('renderCanvas');
+  const sb = document.createElement('canvas');
+  sb.width = canvas.width; sb.height = canvas.height + 100;
+  const ctx = sb.getContext('2d');
+  const grad = ctx.createLinearGradient(0, 0, 0, sb.height);
+  grad.addColorStop(0, '#1a0f2e'); grad.addColorStop(1, '#0f0f17');
+  ctx.fillStyle = grad; ctx.fillRect(0, 0, sb.width, sb.height);
+  ctx.drawImage(canvas, 0, 0);
+  ctx.fillStyle = '#1a0f2e'; ctx.fillRect(0, canvas.height, sb.width, 100);
+  ctx.fillStyle = '#fbbf24'; ctx.font = 'bold 22px system-ui, sans-serif';
+  ctx.textAlign = 'left'; ctx.fillText(label, 14, canvas.height + 32);
+  ctx.fillStyle = score >= 80 ? '#10b981' : score >= 60 ? '#fbbf24' : '#f59e0b';
+  ctx.font = 'bold 18px system-ui, sans-serif';
+  ctx.fillText(`Score: ${score}/100  ${grade}`, 14, canvas.height + 62);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '12px system-ui, sans-serif';
+  ctx.fillText(items, 14, canvas.height + 88);
+  ctx.strokeStyle = '#fbbf24'; ctx.lineWidth = 3;
+  ctx.strokeRect(1.5, 1.5, sb.width - 3, sb.height - 3);
+  return sb.toDataURL('image/png');
+}
+
+function renderOutfitToCanvas(targetCanvas, theme, eq){
+  const items = Object.entries(eq).filter(([k, v]) => v).map(([k, v]) => getItem(v)?.name || v).join(', ') || '(empty)';
+  const score = Math.round(calculateScoreFor(theme, eq) || 0);
+  const grade = gradeFromScore(score);
+  const url = buildPhotoDataUrl(`👗 ${theme.emoji} ${theme.name}`, theme, score, grade.grade, items);
+  const img = new Image();
+  img.onload = () => {
+    targetCanvas.width = img.width;
+    targetCanvas.height = img.height;
+    targetCanvas.getContext('2d').drawImage(img, 0, 0);
+  };
+  img.src = url;
+}
+
+function calculateScoreFor(theme, eq){
+  if (!theme) return 0;
+  let total = 0, max = 0;
+  for (const [slot, count] of Object.entries(theme.required)){
+    max += 30;
+    if (eq[slot]) total += 30;
+  }
+  if (theme.bonus.accessory && eq.accessory){ total += 10; max += 10; }
+  if (theme.preferred.style_match){
+    const styles = Object.values(eq).filter(Boolean).map(id => getItem(id)?.style).filter(Boolean);
+    const matches = styles.filter(s => theme.preferred.style_match.includes(s)).length;
+    total += Math.min(matches * 5, 20);
+    max += 20;
+  }
+  return max > 0 ? Math.max(0, Math.min(100, Math.round((total / max) * 100))) : 0;
+}
+
+window.openCompareModal = function(){
+  const sel = document.getElementById('compareSlotSel');
+  sel.innerHTML = '';
+  for (let i = 0; i < SAVE_SLOTS; i++){
+    const s = loadSlot(i);
+    const opt = document.createElement('option');
+    opt.value = i;
+    opt.textContent = s ? `Slot ${i + 1}: ${s.name || THEMES.find(t => t.id === s.theme)?.name || '—'}` : `Slot ${i + 1}: (empty)`;
+    opt.disabled = !s;
+    sel.appendChild(opt);
+  }
+  // Render A = current, B = selected slot
+  updateCompareView();
+  document.getElementById('modalCompare').classList.add('show');
+};
+
+function updateCompareView(){
+  const theme = THEMES.find(t => t.id === STATE.theme);
+  renderOutfitToCanvas(document.getElementById('compareA'), theme, STATE.equipped);
+  const scoreA = calculateScoreFor(theme, STATE.equipped);
+  const gradeA = gradeFromScore(scoreA);
+  document.getElementById('compareAScore').innerHTML = `Score: <b>${scoreA}/100</b> <b>${gradeA.grade}</b>`;
+  const itemsA = Object.entries(STATE.equipped).filter(([k, v]) => v).map(([k, v]) => getItem(v)?.name || v).join(', ') || '(empty)';
+  document.getElementById('compareAItems').textContent = itemsA;
+
+  const slotIdx = parseInt(document.getElementById('compareSlotSel').value);
+  const slot = loadSlot(slotIdx);
+  if (slot){
+    const themeB = THEMES.find(t => t.id === slot.theme) || theme;
+    renderOutfitToCanvas(document.getElementById('compareB'), themeB, slot.equipped);
+    const scoreB = calculateScoreFor(themeB, slot.equipped);
+    const gradeB = gradeFromScore(scoreB);
+    const diff = scoreA - scoreB;
+    const diffStr = diff > 0 ? `+${diff}` : `${diff}`;
+    const diffColor = diff > 0 ? 'var(--green)' : diff < 0 ? 'var(--red)' : 'var(--text-dim)';
+    document.getElementById('compareBScore').innerHTML = `Score: <b>${scoreB}/100</b> <b>${gradeB.grade}</b> <span style="color:${diffColor}">(${diffStr})</span>`;
+    document.getElementById('compareBItems').textContent = Object.entries(slot.equipped).filter(([k, v]) => v).map(([k, v]) => getItem(v)?.name || v).join(', ') || '(empty)';
+  }
+}
+
+// ═══ DAILY CHALLENGE ═══════════════════════════════════════════════════════════
+const CHALLENGE_KEY = 'fitcheck_challenge_state';
+let _challengeToday = null;
+
+function todayKey(){
+  const d = new Date();
+  return `${d.getFullYear()}-${d.getMonth() + 1}-${d.getDate()}`;
+}
+
+function loadChallengeState(){
+  try { return JSON.parse(localStorage.getItem(CHALLENGE_KEY) || 'null'); }
+  catch(e){ return null; }
+}
+function saveChallengeState(s){ localStorage.setItem(CHALLENGE_KEY, JSON.stringify(s)); }
+
+function pickChallengeTheme(){
+  // Pick a random theme DIFFERENT from current
+  const others = THEMES.filter(t => t.id !== STATE.theme);
+  return others[Math.floor(Math.random() * others.length)];
+}
+
+window.openChallengeModal = function(){
+  let state = loadChallengeState();
+  const today = todayKey();
+  // New day → new challenge
+  if (!state || state.day !== today){
+    const theme = pickChallengeTheme();
+    state = { day: today, themeId: theme.id, themeName: theme.name, emoji: theme.emoji, desc: theme.desc, required: theme.required, score: null, startedAt: Date.now() };
+    saveChallengeState(state);
+  }
+  _challengeToday = state;
+  renderChallengeModal();
+  document.getElementById('modalChallenge').classList.add('show');
+};
+
+function renderChallengeModal(){
+  if (!_challengeToday) return;
+  const c = _challengeToday;
+  const theme = THEMES.find(t => t.id === c.themeId);
+  document.getElementById('challengePrompt').innerHTML = `📅 ${c.day}<br>🎯 <b>${c.emoji} ${c.themeName}</b> — ${c.desc}<br><span style="font-size:11px;color:var(--text-dim)">Required: ${Object.entries(c.required).map(([s, n]) => `${s}×${n}`).join(', ')}</span>`;
+  if (c.score !== null){
+    const grade = gradeFromScore(c.score);
+    document.getElementById('challengeStats').innerHTML = `<div class="challenge-result">🏆 คะแนนของคุณ: <b style="color:${c.score >= 80 ? 'var(--green)' : c.score >= 60 ? 'var(--gold)' : 'var(--red)'}">${c.score}/100 ${grade.grade}</b></div>`;
+  } else {
+    document.getElementById('challengeStats').innerHTML = '<div class="challenge-result">⏳ ยังไม่ได้ส่งคำตอบ</div>';
+  }
+}
+
+window.submitChallenge = function(){
+  if (!_challengeToday) return;
+  const theme = THEMES.find(t => t.id === _challengeToday.themeId);
+  if (!theme) return;
+  const score = calculateScoreFor(theme, STATE.equipped);
+  _challengeToday.score = score;
+  saveChallengeState(_challengeToday);
+  renderChallengeModal();
+};
+
+window.newChallenge = function(){
+  localStorage.removeItem(CHALLENGE_KEY);
+  openChallengeModal();
+};
+
+// ═══ AVATAR ═══════════════════════════════════════════════════════════════════
+const AVATAR_KEY = 'fitcheck_avatar_dataurl';
+function loadAvatar(){ return localStorage.getItem(AVATAR_KEY); }
+function saveAvatar(d){ localStorage.setItem(AVATAR_KEY, d); }
+function updateHeaderAvatar(){
+  const av = loadAvatar();
+  const img = document.getElementById('headerAvatar');
+  if (av){
+    img.src = av;
+    img.style.display = 'block';
+  } else {
+    img.removeAttribute('src');
+    img.style.display = 'none';
+  }
+}
+
+window.openAvatarModal = function(){
+  const av = loadAvatar();
+  const ac = document.getElementById('avatarCanvas');
+  if (av){
+    const img = new Image();
+    img.onload = () => {
+      ac.width = 160; ac.height = 160;
+      ac.getContext('2d').drawImage(img, 0, 0, 160, 160);
+    };
+    img.src = av;
+  } else {
+    renderDefaultAvatar();
+  }
+  document.getElementById('modalAvatar').classList.add('show');
+};
+
+function renderDefaultAvatar(){
+  const ac = document.getElementById('avatarCanvas');
+  const ctx = ac.getContext('2d');
+  ctx.fillStyle = '#ec4899';
+  ctx.beginPath();
+  ctx.arc(80, 80, 80, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.fillStyle = '#fff';
+  ctx.font = 'bold 60px system-ui';
+  ctx.textAlign = 'center';
+  ctx.fillText('👗', 80, 105);
+}
+
+window.setAvatarFromPhoto = function(){
+  if (!window.photoState.dataUrl){
+    alert('จับภาพ Photo ก่อน (เปิด Photo Modal)');
+    return;
+  }
+  saveAvatar(window.photoState.dataUrl);
+  const ac = document.getElementById('avatarCanvas');
+  const img = new Image();
+  img.onload = () => {
+    ac.width = 160; ac.height = 160;
+    // Crop center to circle
+    const size = Math.min(img.width, img.height);
+    const sx = (img.width - size) / 2, sy = (img.height - size) / 2;
+    ac.getContext('2d').drawImage(img, sx, sy, size, size, 0, 0, 160, 160);
+    updateHeaderAvatar();
+  };
+  img.src = window.photoState.dataUrl;
+};
+
+window.setAvatarFromFile = function(){
+  document.getElementById('avatarUpload').click();
+};
+
+window.resetAvatar = function(){
+  localStorage.removeItem(AVATAR_KEY);
+  renderDefaultAvatar();
+  updateHeaderAvatar();
+};
+
+updateHeaderAvatar();
 
 </script>
 </body>
